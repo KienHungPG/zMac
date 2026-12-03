@@ -28,7 +28,7 @@ final class NotchModule: ZModule {
     }
     static var defaultEnabled: Bool { MainActor.assumeIsolated { Hardware.notchScreen != nil } }
 
-    enum Tab { case nowPlaying, shelf, pet }
+    enum Tab { case nowPlaying, shelf, pet, team }
 
     // MARK: Cài đặt
 
@@ -105,7 +105,14 @@ final class NotchModule: ZModule {
     private(set) var shapeSize: CGSize = .zero
     /// Tâm hình lệch so với tâm notch (âm = sang trái).
     private(set) var shapeOffset: CGFloat = 0
-    var tab: Tab = .nowPlaying
+    var tab: Tab = .nowPlaying {
+        didSet {
+            guard tab != oldValue else { return }
+            // Tab TeamLink to hơn các tab khác.
+            if open { updateLayout() }
+            if tab == .team { team?.markRead() } else { releaseKey() }
+        }
+    }
     /// Thông báo ngắn hai bên notch lúc thu gọn (cắm sạc, âm lượng, độ sáng, hạn mức Claude đặt lại).
     private(set) var hud: NotchHUD?
     /// Thẻ nhắc thả xuống dưới notch (pin yếu).
@@ -292,6 +299,8 @@ final class NotchModule: ZModule {
     }
 
     var expandedSize: CGSize {
+        // Chat TeamLink: cột người, khung tin, ô nhập. Không có cột lịch.
+        if showsTeam { return CGSize(width: max(680, notchWidth + 460), height: notchHeight + 262 + claudeExtraHeight) }
         let height = notchHeight + 150 + claudeExtraHeight
         // Có cột lịch bên phải: rộng hơn, hàng trên cũng đủ chỗ cho "5h ·· 7d ··".
         if showsCalendar { return CGSize(width: max(720, notchWidth + 500), height: height) }
@@ -311,6 +320,11 @@ final class NotchModule: ZModule {
     func refreshExpanded() {
         if open { updateLayout() }
     }
+
+    var team: TeamModule? { ModuleManager.shared.module(TeamModule.self) }
+    var showsTeam: Bool { tab == .team && team != nil }
+    /// Đang nhìn khung chat TeamLink trên notch (tin mới không cần thẻ báo).
+    var isShowingTeam: Bool { open && showsTeam }
 
     var calendar: CalendarModule? { ModuleManager.shared.module(CalendarModule.self) }
     var showsCalendar: Bool { calendar != nil }
@@ -357,6 +371,9 @@ final class NotchModule: ZModule {
 
     private func makePanel() {
         let p = NotchPanel()
+        // Chỉ nhận bàn phím khi đang mở khung chat TeamLink, và chỉ khi bấm vào ô nhập (becomesKeyOnlyIfNeeded).
+        p.allowsKey = { [weak self] in self?.isShowingTeam == true }
+        p.onResignKey = { [weak self] in self?.keyResigned() }
         let h = NotchHostingView(rootView: NotchRootView(model: self))
         h.sizingOptions = []   // không để SwiftUI tự đổi kích thước cửa sổ
         h.onEnter = { [weak self] in self?.mouseEntered() }
@@ -453,6 +470,8 @@ final class NotchModule: ZModule {
 
     private func collapseIfIdle() {
         guard open, let panel, !claudeAttention else { return }
+        // Đang gõ trong khung chat: giữ mở tới khi bấm ra ngoài hoặc Esc.
+        if panel.isKeyWindow { return }
         // Đang giữ chuột (kéo file ra / vào): chờ thả xong. Chỉ chạy khi đang mở, không phải lúc rảnh.
         if NSEvent.pressedMouseButtons & 1 != 0 || dropTargeted {
             scheduleCollapse(after: 0.3)
@@ -474,11 +493,60 @@ final class NotchModule: ZModule {
             // Đang nhìn notch: hỏi lại hạn mức Claude nếu bật (tối đa 2 phút một lần), đọc lại pin thiết bị.
             ModuleManager.shared.module(ClaudeModule.self)?.fetchUsage()
             ModuleManager.shared.module(DevicesModule.self)?.notchOpened()
+            // Thẻ tin TeamLink: mở thẳng cuộc trò chuyện đó.
+            if let a = alert, a.opensTeam, let team {
+                team.target = a.teamPeer.flatMap { p in team.members.contains { $0.device == p } ? p : nil }
+                tab = .team
+            }
             // Mở notch là đã thấy thẻ nhắc: thu lại thì không thả xuống nữa.
             alertWork?.cancel()
             alert = nil
+            if tab == .team { team?.markRead() }
+        } else {
+            releaseKey()
         }
         updateLayout()
+    }
+
+    // MARK: TeamLink
+
+    /// Module TeamLink bật / tắt / đổi team.
+    func teamChanged() {
+        if tab == .team && team == nil { tab = .nowPlaying }
+        if open { updateLayout() }
+    }
+
+    func showTeamAlert(_ a: NotchAlert, seconds: Double) {
+        showAlert(a, seconds: seconds)
+    }
+
+    /// Mở notch ở tab TeamLink (từ bảng menu bar). Chuột không vào notch thì vài giây sau tự thu.
+    func openTeam() {
+        guard panel != nil, team != nil else { return }
+        tab = .team
+        expandWork?.cancel()
+        setOpen(true)
+        if let panel, !panel.frame.contains(NSEvent.mouseLocation) { scheduleCollapse(after: 6) }
+    }
+
+    /// Bấm ra ngoài (app khác nhận bàn phím): thu notch nếu chuột không còn trên đó.
+    private func keyResigned() {
+        guard open, let panel, !panel.frame.contains(NSEvent.mouseLocation) else { return }
+        scheduleCollapse(after: 0.2)
+    }
+
+    /// Esc trong ô nhập: trả bàn phím cho app đang dùng, chuột ở ngoài thì thu notch.
+    func dismissTeamKeyboard() {
+        releaseKey()
+        guard open, let panel, !panel.frame.contains(NSEvent.mouseLocation) else { return }
+        setOpen(false)
+    }
+
+    /// Trả bàn phím về app đang dùng. Panel không kích hoạt app nên chỉ cần rời khỏi màn hình một nhịp.
+    private func releaseKey() {
+        guard let panel, panel.isKeyWindow else { return }
+        panel.orderOut(nil)
+        panel.orderFrontRegardless()
     }
 
     // MARK: Claude Code
@@ -909,6 +977,9 @@ struct NotchAlert: Equatable {
     /// Phần nổi bật cạnh tiêu đề ("10%").
     var value: String
     var detail: String
+    /// Thẻ tin TeamLink: mở notch thì vào thẳng cuộc trò chuyện `teamPeer` (nil = cả team).
+    var opensTeam = false
+    var teamPeer: String?
 }
 
 /// Cảnh báo pin yếu (hàm thuần, có test).
@@ -947,10 +1018,21 @@ final class NotchPanel: NSPanel {
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
         animationBehavior = .none
+        becomesKeyOnlyIfNeeded = true
     }
 
-    override var canBecomeKey: Bool { false }
+    /// Chỉ true khi đang mở khung chat TeamLink. Bấm nút không lấy bàn phím, chỉ bấm vào ô nhập mới lấy.
+    var allowsKey: (() -> Bool)?
+    var onResignKey: (() -> Void)?
+
+    override var canBecomeKey: Bool { allowsKey?() ?? false }
     override var canBecomeMain: Bool { false }
+
+    override func resignKey() {
+        super.resignKey()
+        let f = onResignKey
+        DispatchQueue.main.async { f?() }
+    }
 }
 
 /// Gốc toạ độ ở góc trên: canvas SwiftUI luôn bám mép trên cửa sổ.

@@ -47,6 +47,7 @@ final class ModuleManager {
         NotchModule.self,
         CalendarModule.self,
         ClaudeModule.self,
+        TeamModule.self,
         PetModule.self,
         KeepAwakeModule.self,
     ]
@@ -133,7 +134,7 @@ enum Diagnostics {
     /// Module đăng ký thêm thông tin chẩn đoán ở đây (pin, màn hình, âm thanh, nhạc đang phát).
     static var diagnosticHooks: [@MainActor () -> Void] {
         [SwitcherModule.diagnose, DisplayModule.diagnose, BatteryModule.diagnose, AudioModule.diagnose,
-         NowPlayingAdapter.diagnose, ClaudeModule.diagnose]
+         NowPlayingAdapter.diagnose, ClaudeModule.diagnose, TeamModule.diagnose]
     }
 }
 

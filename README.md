@@ -37,6 +37,7 @@ Nhẹ, miễn phí, mã nguồn mở.
 | 🔊 | **Âm thanh** | FineTune | Âm lượng và loa riêng từng app, đổi thiết bị vào ra |
 | 🎵 | **Notch** | NotchNook | Nhạc đang phát với ảnh bìa (mọi trình phát, kể cả trình duyệt), lời bài hát, kệ file; âm lượng và độ sáng thay HUD macOS; báo pin khi cắm sạc, cảnh báo pin yếu |
 | 📅 | **Lịch** | Itsycal | Tuần này ngay trong notch, chấm ngày có sự kiện, cuộc họp sắp tới kèm nút vào Meet / Zoom / Teams |
+| 💬 | **TeamLink** | | Nhắn tin, gõ cửa, gửi file tới notch của đồng đội; mã hoá đầu cuối, qua server relay bạn tự dựng trên Cloudflare |
 | ✳️ | **Claude Code** | | Claude xin quyền thì notch mở ra để Cho phép / Từ chối; Claude hỏi lại hay xin duyệt kế hoạch thì chọn ngay trên notch; hạn mức 5 giờ / 7 ngày |
 | 🐾 | **Thú cưng** | | Mèo, cún, slime hay gà con pixel sống ở notch: cho ăn, vuốt ve, chơi để lên cấp |
 | ☕ | **Giữ máy thức** | Amphetamine | Không cho máy ngủ trong khoảng thời gian bạn chọn |
@@ -139,13 +140,14 @@ Có gì mới ở từng bản: [CHANGELOG.md](CHANGELOG.md).
 
 ## Quyền riêng tư
 
-**Mặc định zMac không kết nối mạng**, không tài khoản, không gửi số liệu. Bốn tính năng dùng mạng đều tắt sẵn:
+**Mặc định zMac không kết nối mạng**, không tài khoản, không gửi số liệu. Năm tính năng dùng mạng đều tắt sẵn:
 
 | Tính năng | Gọi tới | Khi nào |
 |---|---|---|
 | Lời bài hát (nút Lời trong notch) | `lrclib.net` | Khi đang xem lời. Chỉ gửi tên bài, ca sĩ, album, độ dài |
 | Hạn mức Claude trực tiếp (Cài đặt → Claude Code) | `api.anthropic.com` | Lúc mở app, mở notch và khi Claude làm xong một lượt, tối đa 2 phút một lần. Đọc token đăng nhập của Claude Code trong Keychain (macOS hỏi quyền) và chỉ gửi nó tới Anthropic; không bao giờ tự làm mới token |
 | Ảnh bìa Spotify từ mạng (Cài đặt → Notch → Nhạc) | `i.scdn.co` (máy chủ ảnh của Spotify) | Khi Spotify đang phát mà macOS còn giữ trình phát khác, nên không có ảnh bìa. Mỗi bài tải một ảnh |
+| TeamLink (Cài đặt → TeamLink) | Chỉ server bạn nhập (relay tự dựng trên Cloudflare) | Khi đã tạo hay vào team. Tin và file mã hoá trên máy trước khi gửi; server chỉ thấy ai online, ai gửi cho ai, kích thước và thời điểm. Khoá máy nằm trong Keychain |
 | Tự cập nhật (Cài đặt → Chung) | `api.github.com`, `github.com` | Lúc mở app và khi máy thức dậy, tối đa mỗi ngày một lần. Chỉ cài bản có chữ ký Ed25519 đúng |
 
 Mặc định hạn mức Claude được đọc từ file Claude Code tự lưu trên máy (`~/.claude.json`), không gọi mạng, không đọc

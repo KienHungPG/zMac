@@ -81,6 +81,16 @@ if let i = CommandLine.arguments.firstIndex(of: "--claude-selftest") {
     MainActor.assumeIsolated { ClaudeModule.selfTest(seconds: seconds) }
     exit(0)
 }
+// Chỉ bản debug: thử TeamLink không cần giao diện, khoá và cấu hình nằm trong THƯ_MỤC (TeamLink.swift).
+// zMac --team-selftest THƯ_MỤC GIÂY create SERVER TEAM | join MÃ | listen [--approve] [--invite] [--say CHỮ] …
+if let i = CommandLine.arguments.firstIndex(of: "--team-selftest") {
+    let args = Array(CommandLine.arguments.dropFirst(i + 1))
+    MainActor.assumeIsolated {
+        _ = NSApplication.shared
+        TeamModule.selfTest(args)
+    }
+    exit(0)
+}
 #endif
 
 // Chỉ một zMac chạy cùng lúc (vd bản trong build/ và bản trong /Applications): hai bản sẽ trùng phím tắt,

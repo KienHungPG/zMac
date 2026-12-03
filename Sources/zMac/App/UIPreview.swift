@@ -23,11 +23,17 @@ enum UIPreview {
         manager.module(ClaudeModule.self)?.previewUsage()
         manager.module(CalendarModule.self)?.previewSample()
         manager.module(DevicesModule.self)?.previewSample()
+        manager.module(TeamModule.self)?.previewSample()
 
         for sel in ["general", "performance"] + manager.types.map({ $0.id }) + ["about"] {
             save("settings-\(sel)", SettingsRoot(selection: sel), CGSize(width: 860, height: 620), to: out)
         }
         save("popover", QuickPanel(), nil, to: out)
+        if let team = manager.module(TeamModule.self) {
+            team.previewSample(joined: false)
+            save("settings-team-new", SettingsRoot(selection: TeamModule.id), CGSize(width: 860, height: 620), to: out)
+            team.previewSample()
+        }
 
         // Đổi ngôn ngữ phải vẽ lại ngay trên chính cửa sổ đang mở.
         let lang = LangState.shared.isVietnamese
@@ -85,6 +91,17 @@ enum UIPreview {
                  CGSize(width: 660, height: 360), to: out)
             notch.lockScreenStyle = .off
             notch.showLyrics = false
+            if manager.module(TeamModule.self) != nil {
+                notch.tab = .team   // trước preview(): kích thước khung tính lúc gọi preview()
+                notch.preview(open: true, track: sampleTrack, hud: nil)
+                let teamSize = CGSize(width: notch.expandedSize.width + 160, height: notch.expandedSize.height + 40)
+                save("notch-team", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch) }, teamSize, to: out)
+                notch.tab = .nowPlaying
+                notch.preview(open: false, track: nil, hud: nil,
+                              alert: NotchAlert(symbol: "hand.wave.fill", tint: Color(hex: 0xFFD60A), title: L("Minh gõ cửa", "Minh is knocking"),
+                                                value: "", detail: "Ra họp 5 phút không?", opensTeam: true))
+                save("notch-team-alert", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch) }, size, to: out)
+            }
             notch.tab = .pet
             save("notch-pet", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch) }, size, to: out)
             notch.tab = .nowPlaying

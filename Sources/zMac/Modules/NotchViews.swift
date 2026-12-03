@@ -350,6 +350,8 @@ struct NotchExpandedView: View {
                     ClaudeRequestCard(module: claude, request: request, count: claude.pending.count)
                         .id(request.id)
                         .transition(.opacity)
+                } else if model.showsTeam, let team = model.team {
+                    NotchTeamView(team: team, notch: model)
                 } else if let cal = model.calendar {
                     // Lịch luôn ở cột phải, tab (nhạc / lời / kệ / thú cưng) ở cột trái.
                     HStack(spacing: 0) {
@@ -365,14 +367,14 @@ struct NotchExpandedView: View {
             .padding(.top, 8)
             .padding(.bottom, 16)
             // Thẻ Claude cao thấp theo nội dung: bám lên trên, không treo lửng giữa notch.
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: claude == nil ? .center : .top)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: claude == nil && !model.showsTeam ? .center : .top)
         }
         .foregroundStyle(.white)
     }
 
     @ViewBuilder private var tabContent: some View {
         switch model.tab {
-        case .nowPlaying: NotchNowPlayingView(model: model)
+        case .nowPlaying, .team: NotchNowPlayingView(model: model)
         case .shelf: NotchShelfView(model: model)
         case .pet:
             if let pet = ModuleManager.shared.module(PetModule.self) {
@@ -407,15 +409,19 @@ struct NotchExpandedView: View {
             if hasPetTab {
                 tabButton(.pet, symbol: "pawprint.fill", title: ModuleManager.shared.module(PetModule.self)?.displayName ?? L("Thú cưng", "Pet"))
             }
+            if let team = model.team {
+                tabButton(.team, symbol: "person.2.fill", title: "TeamLink", badge: team.totalUnread)
+            }
         }
     }
 
     private var hasPetTab: Bool { ModuleManager.shared.module(PetModule.self) != nil }
+    private var tabCount: Int { 2 + (hasPetTab ? 1 : 0) + (model.team != nil ? 1 : 0) }
 
-    /// Có tab thú cưng (ba tab) thì tab không chọn chỉ còn icon, để hàng trên không chật.
-    private func tabButton(_ tab: NotchModule.Tab, symbol: String, title: String) -> some View {
+    /// Từ ba tab trở lên thì tab không chọn chỉ còn icon, để hàng trên không chật.
+    private func tabButton(_ tab: NotchModule.Tab, symbol: String, title: String, badge: Int = 0) -> some View {
         let selected = model.tab == tab
-        let compact = hasPetTab && !selected
+        let compact = tabCount >= 3 && !selected
         return Button { withAnimation(.easeInOut(duration: 0.2)) { model.tab = tab } } label: {
             Label(title, systemImage: symbol)
                 .labelStyle(TabLabelStyle(iconOnly: compact))
@@ -424,6 +430,9 @@ struct NotchExpandedView: View {
                 .padding(.vertical, 4)
                 .background(Capsule().fill(.white.opacity(selected ? 0.16 : 0)))
                 .foregroundStyle(.white.opacity(selected ? 1 : 0.55))
+                .overlay(alignment: .topTrailing) {
+                    if badge > 0 && !selected { TeamBadge(count: badge).offset(x: 4, y: -3) }
+                }
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)

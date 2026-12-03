@@ -20,6 +20,9 @@ claude (Claude Code) ── PermissionRequest ──> zmac-claude-hook
  └─ một dòng JSON qua ~/Library/Application Support/zMac/claude.sock (0600)  ──>  zMac (ClaudeModule)
     <── {"behavior":"allow|deny|none", "updatedPermissions"?} khi người dùng bấm trên notch
 ~/.claude.json (Claude Code tự lưu cachedUsageUtilization)  ──kqueue──>  zMac (ClaudeModule: hạn mức 5h / 7d)
+
+zMac (TeamModule, chỉ khi đã vào team) ── WebSocket wss://<server người dùng nhập>/team/<team> ──> relay (Cloudflare Worker
+ người dùng tự dựng); file: PUT / GET https://<server>/blob/<team>/<blob> (đã mã hoá trên máy)
 ```
 
 Từ macOS 15.4 chỉ tiến trình của Apple đọc được MediaRemote. `/usr/bin/perl` là tiến trình của Apple: nó nạp
@@ -51,6 +54,20 @@ giờ lấy (`ClaudeUsage.newer`). Lúc đặt lại được hẹn đúng một
 `ZMAC_CLAUDE_SOCKET=/đường/dẫn.sock .build/debug/zMac --claude-selftest 10` rồi đưa JSON vào `.build/debug/zmac-claude-hook`
 với cùng biến môi trường. Thêm `ZMAC_CLAUDE_CONFIG=/file.json` để thử phần theo dõi hạn mức với một file giả.
 
+TeamLink (`Modules/TeamLinkCore.swift` thuần, có test; `TeamLink.swift` module; `TeamLinkViews.swift` tab notch và
+Cài đặt): giao thức TeamLink v1 để nhắn với các máy khác cùng team. Chuỗi ký, nhãn HKDF và tiền tố mã mời là hằng trong
+`TeamWire`, không được đổi vì phải khớp từng byte với máy khác (test so với vector sinh bằng Node crypto). Mỗi máy một
+khoá Ed25519 (ký) + X25519 (mở khoá tin), lưu một mục Keychain `com.zmac.app.teamlink`; mã máy = 16 hex đầu SHA-256 khoá
+ký. Admin ký bản ghi thành viên, máy khác ghim mã máy admin (từ mã mời) và bỏ mọi bản ghi không do máy đó ký. Mỗi tin:
+khoá ChaChaPoly ngẫu nhiên, bọc riêng cho từng máy nhận bằng HKDF(X25519), người gửi ký cả phong bì; server chỉ chuyển
+tiếp, giữ tin cho máy offline. File mã hoá trước khi tải lên (tối đa 90 MB), nhận xong ghi vào Downloads kèm cờ
+quarantine, không mở. Lịch sử 500 tin mã hoá trong `Application Support/zMac/TeamLink/<sha256>.history` (khoá dẫn từ
+khoá X25519 của máy). Nối lại theo sự kiện: `NWPathMonitor` có mạng lại, `NSWorkspace.didWakeNotification`, socket đóng
+thì lùi 2 s → 5 phút (hẹn một lần). Ping 5 phút một lần (hẹn một lần, leeway 30 s) chỉ khi đang nối, để server không
+đóng socket im lặng. Thử không cần giao diện: `.build/debug/zMac --team-selftest THƯ_MỤC GIÂY create SERVER TEAM | join MÃ
+| listen` (cờ `--approve --invite --say --to --knock --file --name`), khoá và lịch sử nằm trong THƯ_MỤC, không đụng
+Keychain hay defaults.
+
 Chỉ một zMac chạy cùng lúc: `main.swift` giữ `flock` trên `~/Library/Application Support/zMac/zMac.lock` (tự nhả khi
 thoát hay crash). Bản mở sau tự thoát trước khi đăng ký phím tắt hay notch. Các cờ dòng lệnh (`--diagnose`,
 `--render-ui`…) chạy trước bước này nên vẫn dùng được khi app đang chạy.
@@ -75,7 +92,7 @@ popover menu bar (`UpdateBanner`).
 | `zMac` | App |
 | `zmac-helper` | Daemon |
 | `zmac-claude-hook` | Hook PermissionRequest của Claude Code, chỉ Foundation |
-| `zMacTests` | swift-testing: `ChargeLogic`, `SnapGeometry`, `NowPlayingAdapter`, `KeyCombo`, Claude, lời bài hát, thú cưng, cập nhật, phím media, pin yếu, link họp |
+| `zMacTests` | swift-testing: `ChargeLogic`, `SnapGeometry`, `NowPlayingAdapter`, `KeyCombo`, Claude, lời bài hát, thú cưng, cập nhật, phím media, pin yếu, link họp, TeamLink |
 
 ## Module
 
@@ -99,6 +116,7 @@ Mỗi module là một class `@MainActor @Observable` theo giao thức `ZModule`
 | `MediaKeys.swift` | Notch (âm lượng, độ sáng) | Event tap chỉ NX_SYSDEFINED, nuốt phím âm lượng / độ sáng rồi tự chỉnh (CoreAudio, DisplayServices, module Màn hình) và hiện HUD có thanh mức trên notch; phím có ⌘ ⌃ ⌥ trả cho macOS |
 | `Calendar.swift` | Lịch | EventKit (mọi tài khoản trong app Lịch, kể cả Google qua Tài khoản internet; lịch tắt lưu ở `calendar.hidden`), chỉ đọc khi notch mở và cột lịch hiện; `EKEventStoreChanged`, `NSCalendarDayChanged` chỉ đánh dấu cũ lúc notch đóng; link Meet / Zoom / Teams / Webex bằng `MeetingLink` (hàm thuần) |
 | `Claude.swift` | Claude Code | Unix socket nghe bằng DispatchSource, mỗi yêu cầu giữ kết nối tới khi bấm; giữ notch mở (`setClaudeAttention`) và hiện thẻ duyệt thay tab nhạc. AskUserQuestion hiện câu hỏi kèm lựa chọn, ExitPlanMode hiện kế hoạch; hai công cụ này phải trả `allow` kèm `updatedInput` (input gốc, thêm `answers` dạng câu hỏi → nhãn, chọn nhiều nối ", "), hook chuyển nguyên trường đó. Hạn mức chỉ hiện khi `cachedUsageUtilization.accountUuid` trùng tài khoản đang đăng nhập |
+| `TeamLinkCore.swift`, `TeamLink.swift`, `TeamLinkViews.swift` | TeamLink | `URLSessionWebSocketTask` (ephemeral) tới server người dùng nhập, chỉ khi đã có team; tab TeamLink trên notch (danh sách người, khung chat, trả lời nhanh khi bị gõ cửa). Panel notch chỉ thành key khi tab này đang mở để gõ chữ (`NotchPanel.allowsKey`), Esc hay đóng notch thì trả key. Tin mới khi không xem: số chưa đọc trên tab và thẻ trên notch (`showTeamAlert`), bấm vào mở đúng cuộc trò chuyện |
 | `NotchLockScreen.swift` | Notch (màn hình khoá) | Tắt sẵn. Bật thì nghe `com.apple.screenIsLocked` / `screenIsUnlocked` và màn hình ngủ / thức. Đang khoá, màn hình sáng, có bài (tuỳ chọn: chỉ khi đang phát) thì tạo NSPanel không thành key, đưa vào một Space SkyLight riêng mức tuyệt đối 400 (trên lớp khoá); mở khoá, màn hình ngủ hay hết bài thì đóng panel, huỷ view, ẩn và huỷ Space. Thanh tiến độ là `CABasicAnimation` tới cuối bài, không TimelineView |
 | `Lyrics.swift` | Notch (nút Lời) | lrclib.net qua URLSession ephemeral, chỉ khi đang xem lời (`.task(id:)`), tối đa 5 yêu cầu mỗi bài, cache trong bộ nhớ 30 bài; đổi dòng bằng `TimelineView(.explicit)` |
 | `Pet.swift`, `PetSprites.swift` | Thú cưng | Lưới ký tự 14 cột (vẽ nửa trái, lật gương) vẽ bằng Canvas; chỉ số No / Vui tính từ mốc thời gian, không timer; chỉ chuyển động khi tab mở hoặc vài giây sau sự kiện ở notch |
@@ -109,8 +127,8 @@ Mỗi module là một class `@MainActor @Observable` theo giao thức `ZModule`
 1. **Không làm gì khi rảnh.** Không timer lặp, không vòng kiểm tra. Dùng sự kiện: IOKit (`IOPSNotificationCreateRunLoopSource`,
    interest notification), CoreAudio property listener, `NSWorkspace` notification, distributed notification,
    `CGDisplayRegisterReconfigurationCallback`, NSTrackingArea.
-   Ngoại lệ duy nhất: clipboard (macOS không có sự kiện), 0,5 s khi có thao tác, 2 s khi rảnh trên 30 s, dừng khi màn hình ngủ,
-   leeway 50% để gộp lần đánh thức.
+   Ngoại lệ: clipboard (macOS không có sự kiện), 0,5 s khi có thao tác, 2 s khi rảnh trên 30 s, dừng khi màn hình ngủ,
+   leeway 50% để gộp lần đánh thức. TeamLink khi đang nối: ping 5 phút một lần (leeway 30 s), vì server đóng socket không báo.
    Tiến trình adapter "Đang phát" là tiến trình riêng duy nhất ngoài daemon pin: cũng theo sự kiện, chỉ chạy khi bật Notch,
    `stop()` dừng nó, app thoát thì `stopAll()` dừng theo.
 2. **Không nằm trên đường đi của input.** Phím tắt là Carbon hotkey, không dùng `CGEventTap`. Ngoại lệ duy nhất (người
