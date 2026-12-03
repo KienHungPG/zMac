@@ -176,17 +176,27 @@ final class BluetoothBatteryWatcher: NSObject {
         disconnectNotes = [:]
     }
 
+    // IOBluetooth gọi hai hàm dưới trên hàng đợi riêng (coordinatorQueue), không phải main:
+    // phải chuyển về main, assumeIsolated ngay tại đây sẽ crash. Bỏ qua nếu đã stop() trong lúc chờ.
     @objc nonisolated private func connected(_ note: IOBluetoothUserNotification, device: IOBluetoothDevice) {
-        MainActor.assumeIsolated {
-            watchDisconnect(device)
-            onChange?()
+        nonisolated(unsafe) let device = device   // chỉ dùng trên main sau khi chuyển
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.connectNote != nil else { return }
+                self.watchDisconnect(device)
+                self.onChange?()
+            }
         }
     }
 
     @objc nonisolated private func disconnected(_ note: IOBluetoothUserNotification, device: IOBluetoothDevice) {
-        MainActor.assumeIsolated {
-            if let a = device.addressString { disconnectNotes.removeValue(forKey: a)?.unregister() }
-            onChange?()
+        let address = device.addressString
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.connectNote != nil else { return }
+                if let address { self.disconnectNotes.removeValue(forKey: address)?.unregister() }
+                self.onChange?()
+            }
         }
     }
 
