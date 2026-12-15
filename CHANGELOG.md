@@ -3,6 +3,26 @@
 Trang web hiện cùng nội dung này ở mục [Phiên bản](https://zmac.vercel.app/#changelog)
 (dữ liệu ở `website/changelog.json`, sửa cả hai khi ra bản mới).
 
+## 0.4.0
+
+16/12/2026
+
+**Thêm**
+
+- **Tab Điều khiển trên notch:** âm lượng, độ sáng, chọn loa và màn hình, bật tắt Wi-Fi, Bluetooth, micro, Night Shift, chế độ tối, giữ máy thức. Danh sách Wi-Fi và Bluetooth mở ngay trong notch: chọn mạng, gõ mật khẩu, nối tai nghe mà không cần vào Cài đặt.
+- **Tab Lịch cả tháng:** lưới tháng, sự kiện và lời nhắc của ngày đang chọn. Thêm nhanh bằng câu tự nhiên, tiếng Việt hay tiếng Anh ("gọi mẹ 6h chiều mai"), thành sự kiện hoặc lời nhắc.
+- **Trình phát mới:** bố cục mới, thanh thời gian lượn sóng, lời bài hát tự hiện dưới trình phát (không có lời thì báo không tìm thấy).
+- **Hẹn giờ và Pomodoro:** vòng chọn số phút; Pomodoro 4 phiên tập trung xen nghỉ ngắn, rồi nghỉ dài 15 phút.
+- **Tab Hệ thống:** CPU (kèm nhiệt độ chip), RAM, GPU, đĩa, mạng với đồ thị 60 giây, các app tốn nhất, thoát app ngay từ notch. Chỉ đo khi tab đang mở.
+- **TeamLink:** nhắn tin, gõ cửa, gửi file tới notch của đồng đội. Mã hoá đầu cuối, qua relay bạn tự dựng.
+- **Notch trên nhiều màn hình**, và báo app nào đang dùng micro hay camera.
+
+**Sửa**
+
+- Notch đổi cỡ mỗi lần chuyển tab: giờ giữ nguyên cỡ, tab chỉ còn icon. Notch về lại hình tai thỏ ôm sát camera.
+- Crash khi tai nghe Bluetooth kết nối hay ngắt.
+- Máy không có tay cầm chơi game vẫn tốn khoảng 3 MB cho GameController: giờ chỉ nạp khi có tay cầm.
+
 ## 0.3.0
 
 19/11/2026

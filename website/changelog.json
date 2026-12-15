@@ -2,6 +2,55 @@
   "notes": "https://github.com/KienHungPG/zMac/blob/main/CHANGELOG.md",
   "releases": [
     {
+      "version": "0.4.0",
+      "date": "2026-12-16",
+      "anchor": "040",
+      "added": [
+        {
+          "vi": "**Tab Điều khiển trên notch**: âm lượng, độ sáng, chọn loa và màn hình, bật tắt Wi-Fi, Bluetooth, micro, Night Shift, chế độ tối, giữ máy thức. Danh sách Wi-Fi và Bluetooth mở ngay trong notch: chọn mạng, gõ mật khẩu, nối tai nghe mà không cần vào Cài đặt.",
+          "en": "**Controls tab on the notch**: volume, brightness, output and display pickers, plus Wi-Fi, Bluetooth, mic, Night Shift, Dark Mode and Keep Awake toggles. The Wi-Fi and Bluetooth lists open right in the notch: pick a network, type its password or connect headphones without opening Settings."
+        },
+        {
+          "vi": "**Tab Lịch cả tháng**: lưới tháng, sự kiện và lời nhắc của ngày đang chọn. Thêm nhanh bằng câu tự nhiên, tiếng Việt hay tiếng Anh (\"gọi mẹ 6h chiều mai\"), thành sự kiện hoặc lời nhắc.",
+          "en": "**Full-month Calendar tab**: a month grid with the events and reminders of the selected day. Quick add from a plain sentence in English or Vietnamese (\"call mum 6pm tomorrow\") as an event or a reminder."
+        },
+        {
+          "vi": "**Trình phát mới**: bố cục mới, thanh thời gian lượn sóng, lời bài hát tự hiện dưới trình phát (không có lời thì báo không tìm thấy).",
+          "en": "**New player**: a new layout, a wavy progress bar, and lyrics that show up under the player on their own (or say none were found)."
+        },
+        {
+          "vi": "**Hẹn giờ và Pomodoro**: vòng chọn số phút; Pomodoro 4 phiên tập trung xen nghỉ ngắn, rồi nghỉ dài 15 phút.",
+          "en": "**Timer and Pomodoro**: a dial to pick the minutes; Pomodoro runs 4 focus sessions with short breaks, then a 15-minute long break."
+        },
+        {
+          "vi": "**Tab Hệ thống**: CPU (kèm nhiệt độ chip), RAM, GPU, đĩa, mạng với đồ thị 60 giây, các app tốn nhất, thoát app ngay từ notch. Chỉ đo khi tab đang mở.",
+          "en": "**System tab**: CPU (with chip temperature), RAM, GPU, disk and network with 60-second graphs, the heaviest apps, and quitting an app right from the notch. It only measures while the tab is open."
+        },
+        {
+          "vi": "**TeamLink**: nhắn tin, gõ cửa, gửi file tới notch của đồng đội. Mã hoá đầu cuối, qua relay bạn tự dựng.",
+          "en": "**TeamLink**: message, knock and send files to your teammates' notches. End-to-end encrypted, through a relay you host yourself."
+        },
+        {
+          "vi": "**Notch trên nhiều màn hình**, và báo app nào đang dùng micro hay camera.",
+          "en": "**The notch on every screen**, and a heads-up when an app starts using the mic or camera."
+        }
+      ],
+      "fixed": [
+        {
+          "vi": "Notch đổi cỡ mỗi lần chuyển tab: giờ giữ nguyên cỡ, tab chỉ còn icon. Notch về lại hình tai thỏ ôm sát camera.",
+          "en": "The notch changed size on every tab switch; it now keeps one size and tabs are icons only. The notch is back to hugging the camera."
+        },
+        {
+          "vi": "Crash khi tai nghe Bluetooth kết nối hay ngắt.",
+          "en": "A crash when Bluetooth headphones connected or disconnected."
+        },
+        {
+          "vi": "Máy không có tay cầm chơi game vẫn tốn khoảng 3 MB cho GameController: giờ chỉ nạp khi có tay cầm.",
+          "en": "Macs without a game controller still spent about 3 MB on GameController; it now loads only when a controller is there."
+        }
+      ]
+    },
+    {
       "version": "0.3.0",
       "date": "2026-11-19",
       "anchor": "030",

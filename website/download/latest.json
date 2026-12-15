@@ -1,10 +1,10 @@
 {
-  "version": "0.3.0",
-  "build": "4",
+  "version": "0.4.0",
+  "build": "5",
   "file": "zMac.dmg",
-  "size": 2470636,
-  "sha256": "0d4c84823d889032774b281b225f47ba0eec83b09323870cf7863f3418207d36",
+  "size": 3099053,
+  "sha256": "779ee89f7944c14d97dd95d71b81a147bbe4e713b55d80518d358aa9557fbb09",
   "minimumSystemVersion": "14.0",
   "archs": "arm64",
-  "date": "2026-11-19"
+  "date": "2026-12-16"
 }

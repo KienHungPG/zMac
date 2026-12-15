@@ -1,7 +1,7 @@
 # Cask Homebrew của zMac. Sinh bởi scripts/make-cask.sh trong repo KienHungPG/zMac, đừng sửa tay.
 cask "zmac" do
-  version "0.3.0"
-  sha256 "0d4c84823d889032774b281b225f47ba0eec83b09323870cf7863f3418207d36"
+  version "0.4.0"
+  sha256 "779ee89f7944c14d97dd95d71b81a147bbe4e713b55d80518d358aa9557fbb09"
 
   url "https://github.com/KienHungPG/zMac/releases/download/v#{version}/zMac.dmg"
   name "zMac"
