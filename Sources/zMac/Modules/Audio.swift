@@ -531,3 +531,19 @@ private struct AudioQuickView: View {
         }
     }
 }
+
+extension AudioModule {
+    /// `--render-ui`: module không start() nên không có loa thật; coi như chỉnh được, âm lượng 62%.
+    var previewSettable: Bool {
+        #if DEBUG
+        UIPreview.active
+        #else
+        false
+        #endif
+    }
+
+    #if DEBUG
+    func previewVolume(_ v: Float) { outputVolume = v }
+    #endif
+}
+

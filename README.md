@@ -63,8 +63,8 @@ Trả lời trong terminal cũng được, thẻ tự biến mất. Bấm Kết 
 </td>
 <td width="50%" valign="top">
 <img src="docs/images/notch-lyrics.png" alt="Lời bài hát chạy theo nhạc trên notch"><br>
-<b>Lời bài hát.</b> Bấm nút Lời trong trình phát, lời thay chỗ ảnh bìa và chạy theo nhạc, dòng đang hát sáng lên.
-Lấy từ <a href="https://lrclib.net">lrclib.net</a>, chỉ khi đang xem lời.
+<b>Lời bài hát.</b> Bật một lần là bài nào có lời thì lời hiện ngay dưới trình phát, chạy theo nhạc; không có thì báo
+không tìm thấy. Lấy từ <a href="https://lrclib.net">lrclib.net</a>, chỉ khi mở notch ở tab Nhạc.
 </td>
 </tr>
 <tr>
@@ -144,7 +144,7 @@ Có gì mới ở từng bản: [CHANGELOG.md](CHANGELOG.md).
 
 | Tính năng | Gọi tới | Khi nào |
 |---|---|---|
-| Lời bài hát (nút Lời trong notch) | `lrclib.net` | Khi đang xem lời. Chỉ gửi tên bài, ca sĩ, album, độ dài |
+| Lời bài hát (Cài đặt → Notch, hoặc nút Bật dưới trình phát) | `lrclib.net` | Khi mở notch ở tab Nhạc, mỗi bài một lần (nhớ 30 bài gần nhất). Chỉ gửi tên bài, ca sĩ, album, độ dài |
 | Hạn mức Claude trực tiếp (Cài đặt → Claude Code) | `api.anthropic.com` | Lúc mở app, mở notch và khi Claude làm xong một lượt, tối đa 2 phút một lần. Đọc token đăng nhập của Claude Code trong Keychain (macOS hỏi quyền) và chỉ gửi nó tới Anthropic; không bao giờ tự làm mới token |
 | Ảnh bìa Spotify từ mạng (Cài đặt → Notch → Nhạc) | `i.scdn.co` (máy chủ ảnh của Spotify) | Khi Spotify đang phát mà macOS còn giữ trình phát khác, nên không có ảnh bìa. Mỗi bài tải một ảnh |
 | TeamLink (Cài đặt → TeamLink) | Chỉ server bạn nhập (relay tự dựng trên Cloudflare) | Khi đã tạo hay vào team. Tin và file mã hoá trên máy trước khi gửi; server chỉ thấy ai online, ai gửi cho ai, kích thước và thời điểm. Khoá máy nằm trong Keychain |

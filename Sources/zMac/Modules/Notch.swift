@@ -23,8 +23,8 @@ final class NotchModule: ZModule {
     static let replaces = "NotchNook"
     static let symbol = "rectangle.topthird.inset.filled"
     static var summary: String {
-        L("Rê chuột vào notch để xem nhạc, lời bài hát, lịch, để tạm file. Âm lượng, độ sáng, pin hiện ở hai cánh notch.",
-          "Hover the notch for music, lyrics, your calendar and a file shelf. Volume, brightness and battery show beside it.")
+        L("Rê chuột vào notch để xem nhạc, lời bài hát, lịch, để tạm file, bật tắt nhanh Wi-Fi, Bluetooth, Night Shift. Âm lượng, độ sáng, pin hiện ở hai cánh notch.",
+          "Hover the notch for music, lyrics, your calendar, a file shelf and quick toggles for Wi-Fi, Bluetooth and Night Shift. Volume, brightness and battery show beside it.")
     }
     static var defaultEnabled: Bool { MainActor.assumeIsolated { Hardware.notchScreen != nil } }
 
@@ -88,10 +88,12 @@ final class NotchModule: ZModule {
         didSet { Pref.set("notch.hoverDelay", hoverDelay) }
     }
     /// Lời bài hát (lrclib.net). Tắt sẵn vì phải gọi mạng; bấm nút Lời trong trình phát sẽ hỏi bật.
+    /// Lời bài hát (lrclib.net). Tắt sẵn vì phải gọi mạng. Bật thì mọi bài đều có lời dưới trình phát (không có thì báo
+    /// không tìm thấy); chưa bật thì chỗ đó hỏi bật, bấm "Không" thì ẩn hẳn (`lyricsDismissed`).
     var lyricsEnabled = Pref.bool("notch.lyrics", false) {
         didSet {
             Pref.set("notch.lyrics", lyricsEnabled)
-            if !lyricsEnabled { lyrics.clear() }
+            if lyricsEnabled { lyricsDismissed = false } else { lyrics.clear() }
             lockScreen?.update()   // trình phát đầy đủ cao thêm phần lời
             relayout(open: true)
         }
@@ -103,9 +105,12 @@ final class NotchModule: ZModule {
     var lockScreenWhen = LockScreenWhen(rawValue: Pref.string("notch.lockScreenWhen", "playing")) ?? .playing {
         didSet { Pref.set("notch.lockScreenWhen", lockScreenWhen.rawValue); lockScreen?.update() }
     }
-    /// Đang xem lời thay cho trình phát (nút Lời).
-    var showLyrics = Pref.bool("notch.showLyrics", false) {
-        didSet { Pref.set("notch.showLyrics", showLyrics) }
+    /// Đã bấm "Không" ở lời mời bật lời bài hát: không hiện chỗ lời dưới trình phát nữa (bật lại trong Cài đặt).
+    var lyricsDismissed = Pref.bool("notch.lyricsDismissed", false) {
+        didSet {
+            Pref.set("notch.lyricsDismissed", lyricsDismissed)
+            relayout(open: true)
+        }
     }
     /// Ảnh bìa Spotify từ i.scdn.co khi macOS còn giữ trình phát khác. Tắt sẵn vì phải gọi mạng.
     var spotifyArtwork = Pref.bool("notch.spotifyArtwork", false) {
@@ -300,7 +305,11 @@ final class NotchModule: ZModule {
     var isShowingTeam: Bool { surfaces.contains { $0.isShowingTeam } }
 
     var calendar: CalendarModule? { ModuleManager.shared.module(CalendarModule.self) }
-    var showsCalendar: Bool { calendar != nil }
+    /// Tab Nhạc đang hiện lời dưới trình phát (cỡ notch không đổi, xem `NotchSurface.expandedSize`).
+    var showsInlineLyrics: Bool {
+        (lyricsEnabled || !lyricsDismissed) && track != nil && tab == .nowPlaying
+            && ModuleManager.shared.module(ClaudeModule.self)?.pending.isEmpty != false
+    }
 
     var showsClaudeUsage: Bool {
         guard let c = ModuleManager.shared.module(ClaudeModule.self), c.showUsage else { return false }
@@ -491,6 +500,7 @@ final class NotchModule: ZModule {
 
     private func trackChanged(_ t: NowPlayingTrack?) {
         let wasLive = showsLiveActivity
+        let hadLyrics = showsInlineLyrics
         if t?.title != track?.title || t?.isPlaying != track?.isPlaying {
             ModuleManager.shared.module(PetModule.self)?.poke()
         }
@@ -822,10 +832,10 @@ final class NotchModule: ZModule {
                 Text(L("Đọc bài đang phát và ảnh bìa từ mọi trình phát, kể cả trình duyệt, qua một tiến trình nhỏ (khoảng 6 MB) chỉ chạy khi bật Notch. Nút phát, chuyển bài gửi thẳng tới trình phát đó.",
                        "Reads what's playing, with album art, from any player including browsers, through a small process (about 6 MB) that only runs while Notch is on. Play and skip go straight to that player."))
                     .font(.caption).foregroundStyle(.secondary)
-                Toggle(L("Lời bài hát (nút Lời trong trình phát)", "Lyrics (Lyrics button in the player)"),
+                Toggle(L("Lời bài hát dưới trình phát", "Lyrics under the player"),
                        isOn: Binding(get: { self.lyricsEnabled }, set: { self.lyricsEnabled = $0 }))
-                Text(L("Lời lấy từ lrclib.net (miễn phí, mã nguồn mở). zMac chỉ gửi tên bài, ca sĩ, album và độ dài, và chỉ khi đang xem lời. Lời có mốc thời gian sẽ chạy theo nhạc.",
-                       "Lyrics come from lrclib.net (free and open source). zMac only sends the title, artist, album and length, and only while lyrics are showing. Time-synced lyrics follow the music."))
+                Text(L("Lời lấy từ lrclib.net (miễn phí, mã nguồn mở). zMac chỉ gửi tên bài, ca sĩ, album và độ dài, và chỉ khi mở notch ở tab Nhạc. Bài có lời thì hiện dòng đang hát chạy theo nhạc, không có thì báo không tìm thấy.",
+                       "Lyrics come from lrclib.net (free and open source). zMac only sends the title, artist, album and length, and only when you open the notch on the Music tab. Songs with lyrics show the current line in time with the music; otherwise you'll see that none were found."))
                     .font(.caption).foregroundStyle(.secondary)
                 Toggle(L("Ảnh bìa Spotify từ mạng", "Spotify album art from the network"),
                        isOn: Binding(get: { self.spotifyArtwork }, set: { self.spotifyArtwork = $0 }))

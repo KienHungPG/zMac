@@ -32,7 +32,7 @@ zMac: app menu bar macOS gộp AltTab, Rectangle, Maccy, BetterDisplay, AlDente,
   không mở rộng mask sang phím chữ hay chuột.
 - Hoạt hình chạy mãi (notch thu gọn) phải dùng Core Animation (`CABasicAnimation` / `CAKeyframeAnimation`, xem
   `PlayingBars`, `PetLoopView`), không dùng `symbolEffect(.repeating)` hay `TimelineView`: chúng bắt app vẽ lại mỗi
-  khung hình (sóng nhạc symbolEffect đo được 9,4% CPU). Đo bằng `.build/debug/zMac --bench-anim waveform|pet|none GIÂY`.
+  khung hình (sóng nhạc symbolEffect đo được 9,4% CPU). Đo bằng `.build/debug/zMac --bench-anim waveform|pet|scrubber|none GIÂY`.
 - View ẩn phải bị huỷ (đặt `contentView` / `contentViewController` = nil khi đóng).
 - API riêng nạp bằng `PrivateAPI.sym` (dlsym) và luôn có đường lùi.
 - Logic chạy bằng root (`ChargeLogic`) phải có test; đổi giao thức helper thì tăng `HelperConstants.version`.

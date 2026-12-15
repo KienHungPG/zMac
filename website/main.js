@@ -486,14 +486,16 @@
     let pos = 42;
     let playing = true;
     let hoverT = 0;
+    const npEl = $('.np');
     function renderNp() {
       const [t, a, len] = TRACKS[track];
       titleEl.textContent = t;
       artistEl.textContent = a;
       curEl.textContent = fmt(pos);
-      lenEl.textContent = fmt(len);
+      lenEl.textContent = '-' + fmt(len - pos);
       progEl.style.width = (pos / len) * 100 + '%';
       playUse.setAttribute('href', playing ? '#i-pause' : '#i-play');
+      npEl.classList.toggle('paused', !playing);
     }
     const isOpen = () => notch.classList.contains('open');
     function setOpen(v) {
@@ -537,7 +539,6 @@
         clearTimeout(flashT);
         setOpen(false);
         notch.classList.remove('charging', 'hud', 'alert', 'm-lyrics');
-        syncLyBtns();
         notch.tabIndex = -1;
       },
     });
@@ -582,78 +583,45 @@
 
   const notchEl = $('#notch');
 
-  // ---------- Lịch (cột phải của notch khi mở): 7 ngày quanh hôm nay ----------
-  function renderCal() {
-    const now = new Date();
-    const names = lang === 'en' ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-    const cells = [];
-    for (let k = -3; k <= 3; k++) {
-      const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k);
-      const c = document.createElement('span');
-      if (k === 0) c.classList.add('today');
-      if (k === -1 || k === 0 || k === 2) c.classList.add('busy');
-      const b = document.createElement('b');
-      b.textContent = day.getDate();
-      c.append(names[day.getDay()], b, document.createElement('i'));
-      cells.push(c);
-    }
-    $('#cal-w').replaceChildren(...cells);
-    $('#cal-month').textContent = lang === 'en'
-      ? now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
-      : `Tháng ${now.getMonth() + 1}, ${now.getFullYear()}`;
-  }
-  renderCal();
-  langHooks.push(renderCal);
-
-  // ---------- Lời bài hát: dòng đang hát sáng lên, cả khối trượt lên ----------
+  // ---------- Lời bài hát: tự hiện dưới trình phát, dòng đang hát và dòng kế ----------
   const LY = (() => {
     const VI = ['Đèn đường vàng như tơ trên phố vắng', 'Gió đưa câu hát qua những mái hiên', 'Mình đi qua nhau như hai bến cảng',
       'Sóng vẫn hát về một nơi bình yên', 'Và ta lại về bên bến cũ', 'Nghe con thuyền kể chuyện đêm qua', '♪'];
     const EN = ['Street lights spin gold on the empty road', 'The wind carries a song past the eaves', 'We drift by like two quiet harbors',
       'The waves still sing of a peaceful place', 'And we come back to the old pier', 'To hear the boat tell of last night', '♪'];
-    const box = $('#ly-in');
-    let i = 1;
-    function mark() {
-      Array.from(box.children).forEach((p, j) => { p.className = j === i ? 'cur' : j < i ? 'past' : ''; });
-      box.style.transform = `translateY(${-Math.max(i - 1, 0) * 1.55}em)`;
-    }
+    const box = $('#np-ly');
+    const cur = $('#ly-cur');
+    const next = $('#ly-next');
+    let i = 3;
+    let swapT = 0;
     function render() {
-      box.replaceChildren(...(lang === 'en' ? EN : VI).map((t) => {
-        const p = document.createElement('p');
-        p.textContent = t;
-        return p;
-      }));
-      mark();
+      const lines = lang === 'en' ? EN : VI;
+      cur.textContent = lines[i];
+      next.textContent = lines[(i + 1) % lines.length];
     }
     render();
     langHooks.push(render);
-    return { step() { i = (i + 1) % VI.length; mark(); } };
+    return {
+      step() {
+        i = (i + 1) % VI.length;
+        if (reduced) { render(); return; }
+        // Mờ đi, đổi dòng, hiện lại.
+        box.classList.add('swap');
+        clearTimeout(swapT);
+        swapT = setTimeout(() => { render(); box.classList.remove('swap'); }, 250);
+      },
+    };
   })();
-
-  function syncLyBtns() {
-    const on = notchEl.classList.contains('m-lyrics');
-    for (const b of $$('.np .ly-btn')) b.setAttribute('aria-pressed', String(on));
-  }
-  for (const b of $$('.ly-btn')) {
-    b.addEventListener('click', (e) => {
-      e.stopPropagation();
-      D[current].touch();
-      notchEl.classList.toggle('m-lyrics');
-      syncLyBtns();
-    });
-  }
 
   D.lyrics = makeDemo({
     on() {
       notchEl.classList.add('open', 'm-lyrics');
       screen.classList.add('notch-open');
-      syncLyBtns();
-      if (!reduced) D.lyrics.every(2800, () => { if (notchEl.classList.contains('m-lyrics')) LY.step(); });
+      if (!reduced) D.lyrics.every(2800, () => LY.step());
     },
     off() {
       notchEl.classList.remove('open', 'm-lyrics');
       screen.classList.remove('notch-open');
-      syncLyBtns();
     },
   });
 

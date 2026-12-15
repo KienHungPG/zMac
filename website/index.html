@@ -140,17 +140,20 @@
                 <div class="np">
                   <span class="np-art"><span class="np-badge"><svg class="i"><use href="#i-globe"/></svg></span></span>
                   <div class="np-t"><b id="np-title">Quiet Harbor</b><span id="np-artist">Lumen Drift</span></div>
-                  <button type="button" class="ly-btn" aria-pressed="false" aria-label="Lời bài hát" data-en-label="Lyrics"><svg class="i"><use href="#i-quote"/></svg></button>
-                  <div class="np-ctl">
-                    <button type="button" id="np-prev" aria-label="Bài trước" data-en-label="Previous track"><svg class="i f"><use href="#i-prev"/></svg></button>
-                    <button type="button" id="np-play" aria-label="Phát / tạm dừng" data-en-label="Play / pause"><svg class="i f"><use href="#i-pause"/></svg></button>
-                    <button type="button" id="np-next" aria-label="Bài sau" data-en-label="Next track"><svg class="i f"><use href="#i-next"/></svg></button>
+                  <div class="np-right">
+                    <div class="np-ctl">
+                      <button type="button" id="np-prev" aria-label="Bài trước" data-en-label="Previous track"><svg class="i f"><use href="#i-prev"/></svg></button>
+                      <button type="button" id="np-play" aria-label="Phát / tạm dừng" data-en-label="Play / pause"><svg class="i f"><use href="#i-pause"/></svg></button>
+                      <button type="button" id="np-next" aria-label="Bài sau" data-en-label="Next track"><svg class="i f"><use href="#i-next"/></svg></button>
+                    </div>
+                    <div class="np-vol" aria-hidden="true"><svg class="i"><use href="#i-sound"/></svg><i><b></b></i></div>
                   </div>
-                  <div class="np-bar"><span id="np-cur">0:42</span><i><b id="np-prog"></b></i><span id="np-len">3:05</span></div>
-                </div>
-                <div class="ly">
-                  <div class="ly-h"><span class="np-art sm"></span><span class="np-t"><b>Quiet Harbor</b><span>Lumen Drift</span></span><button type="button" class="ly-btn on" aria-pressed="true" aria-label="Ẩn lời bài hát" data-en-label="Hide lyrics"><svg class="i"><use href="#i-quote"/></svg></button></div>
-                  <div class="ly-box"><div class="ly-in" id="ly-in"></div></div>
+                  <div class="np-bar">
+                    <div class="np-track" aria-hidden="true"><span class="np-done" id="np-prog"></span><span class="np-knob"></span><span class="np-rest"></span></div>
+                    <div class="np-time"><span id="np-cur">0:42</span><span id="np-len">-2:23</span></div>
+                  </div>
+                  <!-- Lời bài hát: tự hiện dưới trình phát khi bật (demo Lời bài hát) -->
+                  <div class="np-ly" id="np-ly"><b id="ly-cur"></b><span id="ly-next"></span></div>
                 </div>
                 <div class="npet">
                   <div class="pet-stage"><canvas class="pet-cat" id="pet-cat" width="56" height="60"></canvas><span class="hearts" id="pet-hearts">♥ ♥</span></div>
@@ -169,11 +172,6 @@
                   <div class="ncl-h"><span class="ncl-ic"><svg class="i f"><use href="#i-sparkle"/></svg></span><span class="ncl-t"><b id="cl-title">Claude muốn dùng Bash</b><small>zmac-website</small></span><span class="ncl-n" id="cl-count"></span></div>
                   <code class="ncl-cmd" id="cl-cmd">npm run build</code>
                   <div class="ncl-b"><span class="ncl-hint" data-en="Ask in terminal">Hỏi trong terminal</span><button type="button" data-cl="deny" class="deny" data-en="Deny">Từ chối</button><button type="button" data-cl="always" data-en="Always allow">Luôn cho phép</button><button type="button" data-cl="allow" class="allow" data-en="Allow">Cho phép</button></div>
-                </div>
-                <div class="cal">
-                  <div class="cal-h"><b id="cal-month">Tháng 11, 2026</b><span>‹ ›</span></div>
-                  <div class="cal-w" id="cal-w"></div>
-                  <div class="cal-e"><i></i><span><b>Demo sprint</b><small>17:00 – 18:00</small></span><span class="meet"><svg class="i f"><use href="#i-video"/></svg>Meet</span></div>
                 </div>
               </div>
             </div>
@@ -414,8 +412,8 @@
       <div class="cap" data-for="lyrics" hidden>
         <h2 data-en="Lyrics">Lời bài hát</h2>
         <p class="rep" data-en="In time with the music">Chạy theo nhạc</p>
-        <p data-en="Press the lyrics button in the player and the words take the place of the album art, with the current line lit up as it's sung. Lyrics come from lrclib.net. Only the title, artist, album and length are sent, and it stays off until you turn it on.">Bấm nút Lời trong trình phát: lời thay chỗ ảnh bìa, dòng đang hát sáng lên đúng lúc. Lời lấy từ lrclib.net, chỉ gửi tên bài, ca sĩ, album và độ dài, và tắt sẵn cho tới khi bạn bật.</p>
-        <p class="try" data-en="Try it: click the lyrics button to switch between the words and the player.">Thử: bấm nút Lời để đổi qua lại giữa lời và trình phát.</p>
+        <p data-en="Turn lyrics on once and every song that has them shows the current line right under the player, lit up as it's sung; songs without lyrics say so. Lyrics come from lrclib.net. Only the title, artist, album and length are sent, and it stays off until you turn it on.">Bật lời một lần: bài nào có lời thì dòng đang hát hiện ngay dưới trình phát, sáng lên đúng lúc; bài không có lời thì báo không tìm thấy. Lời lấy từ lrclib.net, chỉ gửi tên bài, ca sĩ, album và độ dài, và tắt sẵn cho tới khi bạn bật.</p>
+        <p class="try" data-en="Watch it: the current line lights up under the player as the song plays.">Xem: dòng đang hát sáng lên ngay dưới trình phát khi bài chạy.</p>
       </div>
       <div class="cap" data-for="pet" hidden>
         <h2 data-en="A pet on your notch">Thú cưng trên notch</h2>
@@ -572,7 +570,7 @@
         <li><span class="tile c-b"><svg class="i"><use href="#i-keyboard"/></svg></span><p data-en="<b>Your keystrokes stay yours.</b> zMac registers shortcuts with the system instead of watching the keyboard. Only the volume and brightness keys pass through zMac, so it can show them on the notch."><b>Phím bạn gõ không đi qua zMac.</b> Phím tắt đăng ký với hệ thống, zMac không theo dõi bàn phím. Chỉ phím âm lượng, độ sáng đi qua zMac để hiện trên notch.</p></li>
         <li><span class="tile c-p"><svg class="i"><use href="#i-lock"/></svg></span><p data-en="<b>Clipboard history stays local.</b> It lives in a folder on your Mac and skips anything password managers mark as secret."><b>Lịch sử clipboard chỉ ở trên máy.</b> Lưu trong một thư mục trên Mac và bỏ qua những gì trình quản lý mật khẩu đánh dấu là bí mật.</p></li>
         <li><span class="tile c-g"><svg class="i"><use href="#i-sound"/></svg></span><p data-en="<b>Audio is never recorded.</b> For per-app volume, sound only passes through memory. Nothing is saved."><b>Âm thanh không bị ghi lại.</b> Khi chỉnh âm lượng từng app, âm thanh chỉ đi qua bộ nhớ, không lưu lại gì.</p></li>
-        <li><span class="tile c-o"><svg class="i"><use href="#i-lock"/></svg></span><p data-en="<b>The network only when you turn it on.</b> Lyrics, live Claude limits, Spotify album art and auto-update are all off by default. Lyrics send the title, artist, album and length to lrclib.net while lyrics are showing. Live Claude limits read Claude Code's sign-in from your Keychain and send it only to api.anthropic.com. Spotify album art downloads the cover from Spotify's image server only when macOS has no art to give. Auto-update asks github.com at most once a day and only installs builds with a valid signature. Your calendar is read on your Mac and never sent anywhere."><b>Chỉ dùng mạng khi bạn bật.</b> Lời bài hát, hạn mức Claude trực tiếp, ảnh bìa Spotify và tự cập nhật đều tắt sẵn. Lời bài hát gửi tên bài, ca sĩ, album, độ dài tới lrclib.net khi đang xem lời. Hạn mức Claude trực tiếp đọc đăng nhập Claude Code trong Keychain và chỉ gửi nó tới api.anthropic.com. Ảnh bìa Spotify chỉ tải ảnh từ máy chủ ảnh của Spotify khi macOS không đưa ảnh. Tự cập nhật hỏi github.com tối đa mỗi ngày một lần và chỉ cài bản có chữ ký đúng. Lịch chỉ đọc trên máy, không gửi đi đâu.</p></li>
+        <li><span class="tile c-o"><svg class="i"><use href="#i-lock"/></svg></span><p data-en="<b>The network only when you turn it on.</b> Lyrics, live Claude limits, Spotify album art and auto-update are all off by default. Lyrics send the title, artist, album and length to lrclib.net when you open the notch on the Music tab. Live Claude limits read Claude Code's sign-in from your Keychain and send it only to api.anthropic.com. Spotify album art downloads the cover from Spotify's image server only when macOS has no art to give. Auto-update asks github.com at most once a day and only installs builds with a valid signature. Your calendar and reminders stay on your Mac and are never sent anywhere."><b>Chỉ dùng mạng khi bạn bật.</b> Lời bài hát, hạn mức Claude trực tiếp, ảnh bìa Spotify và tự cập nhật đều tắt sẵn. Lời bài hát gửi tên bài, ca sĩ, album, độ dài tới lrclib.net khi bạn mở notch ở tab Nhạc. Hạn mức Claude trực tiếp đọc đăng nhập Claude Code trong Keychain và chỉ gửi nó tới api.anthropic.com. Ảnh bìa Spotify chỉ tải ảnh từ máy chủ ảnh của Spotify khi macOS không đưa ảnh. Tự cập nhật hỏi github.com tối đa mỗi ngày một lần và chỉ cài bản có chữ ký đúng. Lịch và lời nhắc chỉ ở trên máy, không gửi đi đâu.</p></li>
       </ul>
     </div>
     <div class="card perm">

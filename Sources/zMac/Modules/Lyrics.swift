@@ -290,77 +290,32 @@ final class LyricsStore {
     }
 }
 
-// MARK: - Giao diện (lời thay chỗ trình phát trên notch)
+// MARK: - Giao diện (lời dưới trình phát trên notch)
 
-/// Nút Lời trong trình phát: bật thì lời thay chỗ ảnh bìa và nút điều khiển.
-/// Lúc chưa xem lời thì có chữ "Lời" cho dễ thấy; đang xem lời thì chỉ còn icon trên nền trắng.
-struct LyricsToggle: View {
-    let model: NotchModule
-
-    var body: some View {
-        let on = model.showLyrics
-        Button { withAnimation(.easeInOut(duration: 0.2)) { model.showLyrics.toggle() } } label: {
-            HStack(spacing: 4) {
-                Image(systemName: "quote.bubble.fill").font(.system(size: 11, weight: .bold))
-                if !on { Text(L("Lời", "Lyrics")).font(.system(size: 11, weight: .semibold)) }
-            }
-            .foregroundStyle(on ? Color.black : Color.white.opacity(0.85))
-            .padding(.horizontal, on ? 0 : 9)
-            .frame(minWidth: 26, minHeight: 26)
-            .background(Capsule().fill(on ? Color.white : Color.white.opacity(0.13)))
-            .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .help(on ? L("Ẩn lời bài hát", "Hide lyrics") : L("Lời bài hát", "Lyrics"))
-    }
-}
-
-struct NotchLyricsView: View {
-    let model: NotchModule
+/// Lời dưới trình phát, tự hiện: dòng đang hát (đậm) và dòng kế (mờ); không có lời thì báo không tìm thấy. Lời cần
+/// mạng nên chưa bật thì hỏi (Bật / Không). Chỉ tải khi view này hiện (`.task(id:)`, notch mở ở tab Nhạc).
+struct NotchInlineLyrics: View {
+    let model: NotchSurface
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
-                Button { model.openPlayer() } label: { NotchArtwork(track: model.track, size: 36, corner: 8) }
-                    .buttonStyle(.plain)
-                    .help(L("Mở trình phát", "Open player"))
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(model.track?.title ?? L("Chưa có nhạc đang phát", "Nothing playing"))
-                        .font(.system(size: 13, weight: .bold)).lineLimit(1)
-                    if let t = model.track {
-                        Text(t.artist.isEmpty ? t.album : t.artist)
-                            .font(.system(size: 11)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
-                    }
-                }
-                Spacer(minLength: 6)
-                if model.track != nil {
-                    NotchControl(symbol: model.track?.isPlaying == true ? "pause.fill" : "play.fill", size: 12) {
-                        model.playPause()
-                    }
-                }
-                LyricsToggle(model: model)
+        Group {
+            if !model.lyricsEnabled {
+                consent
+            } else if let t = model.track {
+                content(t).task(id: LyricsStore.key(t)) { await model.lyrics.load(for: t) }
             }
-            Group {
-                if !model.lyricsEnabled {
-                    consent
-                } else if let t = model.track {
-                    content(t).task(id: LyricsStore.key(t)) { await model.lyrics.load(for: t) }
-                } else {
-                    message(L("Phát một bài để xem lời", "Play a song to see its lyrics"))
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
+        .frame(maxWidth: .infinity)
     }
 
     /// Lời bài hát cần mạng: hỏi một lần, bấm là bật.
     private var consent: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        HStack(spacing: 12) {
             Text(L("Lời lấy từ lrclib.net (miễn phí, mã nguồn mở). zMac chỉ gửi tên bài, ca sĩ, album và độ dài.",
                    "Lyrics come from lrclib.net (free and open source). zMac only sends the title, artist, album and length."))
-                .font(.system(size: 11.5))
+                .font(.system(size: 11))
                 .foregroundStyle(.white.opacity(0.6))
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(2)
             Button { model.lyricsEnabled = true } label: {
                 Text(L("Bật lời bài hát", "Turn on lyrics"))
                     .font(.system(size: 11.5, weight: .semibold))
@@ -369,8 +324,15 @@ struct NotchLyricsView: View {
                     .padding(.vertical, 5)
                     .background(Capsule().fill(.white))
                     .contentShape(Capsule())
+                    .fixedSize()
             }
             .buttonStyle(.plain)
+            Button(L("Không", "No thanks")) { withAnimation(.easeInOut(duration: 0.2)) { model.lyricsDismissed = true } }
+                .buttonStyle(.plain)
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.6))
+                .fixedSize()
+                .help(L("Ẩn chỗ lời; bật lại trong Cài đặt → Notch", "Hide lyrics; turn them back on in Settings → Notch"))
         }
     }
 
@@ -378,19 +340,21 @@ struct NotchLyricsView: View {
         switch model.lyrics.state {
         case .idle, .loading:
             HStack(spacing: 8) {
-                ProgressView().controlSize(.small)
-                Text(L("Đang tìm lời…", "Finding lyrics…")).foregroundStyle(.white.opacity(0.55))
+                ProgressView().controlSize(.mini)
+                Text(L("Đang tìm lời…", "Finding lyrics…"))
             }
-            .font(.system(size: 12))
+            .font(.system(size: 11.5))
+            .foregroundStyle(.white.opacity(0.55))
         case .found(.synced(let lines)):
-            SyncedLyricsView(lines: lines, track: t)
+            TwoLineLyrics(lines: lines, track: t)
         case .found(.plain(let text)):
+            // Lời không có mốc thời gian: cuộn tay trong hai dòng.
             ScrollView {
                 Text(text)
-                    .font(.system(size: 12.5, weight: .medium))
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.white.opacity(0.8))
-                    .lineSpacing(3)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
             }
             .scrollIndicators(.never)
         case .found(.instrumental):
@@ -403,7 +367,47 @@ struct NotchLyricsView: View {
     }
 
     private func message(_ text: String) -> some View {
-        Text(text).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.55))
+        Text(text).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.5))
+    }
+}
+
+/// Dòng đang hát và dòng kế, căn giữa. TimelineView chỉ cập nhật đúng lúc một dòng mới bắt đầu.
+struct TwoLineLyrics: View {
+    let lines: [LyricLine]
+    let track: NowPlayingTrack
+
+    var body: some View {
+        let now = Date()
+        if track.isPlaying, let pos = track.elapsed(at: now) {
+            let dates = lines.filter { $0.time > pos + 0.15 }.map { now.addingTimeInterval($0.time - pos - 0.15) }
+            TimelineView(.explicit(dates)) { ctx in
+                pair(LRC.index(lines, at: track.elapsed(at: ctx.date) ?? pos))
+            }
+        } else {
+            pair(track.elapsed(at: now).flatMap { LRC.index(lines, at: $0) })
+        }
+    }
+
+    /// `current` nil: chưa tới dòng đầu (♪, dòng kế là dòng đầu).
+    private func pair(_ current: Int?) -> some View {
+        let next = (current ?? -1) + 1
+        let line = current.map { lines[$0].text } ?? ""
+        return ZStack {
+            VStack(spacing: 2) {
+                Text(line.isEmpty ? "♪" : line)
+                    .font(.system(size: 14, weight: .bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                Text(next < lines.count ? lines[next].text : " ")
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.45))
+                    .lineLimit(1)
+            }
+            .id(current ?? -1)
+            .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity))
+        }
+        .frame(maxWidth: .infinity)
+        .animation(.easeInOut(duration: 0.3), value: current)
     }
 }
 

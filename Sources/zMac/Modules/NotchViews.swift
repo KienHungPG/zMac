@@ -33,7 +33,7 @@ struct NotchShape: Shape {
 }
 
 struct NotchRootView: View {
-    let model: NotchModule
+    let model: NotchSurface
 
     var body: some View {
         let size = model.shapeSize
@@ -90,10 +90,10 @@ struct NotchRootView: View {
                 HStack(spacing: 6) {
                     if model.showsLiveActivity, let track = model.liveTrack {
                         NotchArtwork(track: track, size: h * 0.62, corner: 6)
-                        if model.showsPet { NotchWaveform(track: track, height: h * 0.8) }
+                        if rightBusy { NotchWaveform(track: track, height: h * 0.8) }
                     }
                 }
-                .padding(.leading, model.showsPet ? 12 : 0)
+                .padding(.leading, rightBusy ? 12 : 0)
                 .frame(width: e.left, height: h)
                 Color.clear.frame(width: model.notchWidth)
                 Group {
@@ -130,7 +130,7 @@ struct NotchRootView: View {
 /// Âm lượng / độ sáng: icon bên trái, thanh mức và số % bên phải (chỉ bên trái thì cả ba nằm bên trái).
 /// Không có mức (loa không chỉnh được) thì bên phải chỉ là chữ.
 struct NotchLevelHUD: View {
-    let model: NotchModule
+    let model: NotchSurface
     let hud: NotchHUD
 
     var body: some View {
@@ -194,7 +194,7 @@ struct NotchLevelHUD: View {
 
 /// Thẻ nhắc thả xuống dưới notch (pin yếu): hàng notch để trống, nội dung nằm bên dưới.
 struct NotchAlertView: View {
-    let model: NotchModule
+    let model: NotchSurface
     let alert: NotchAlert
 
     var body: some View {
@@ -303,7 +303,7 @@ final class PlayingBarsView: NSView {
 
 /// "Cánh" lúc thu gọn: hai bên notch, hoặc (chỉ bên trái) cả hai thứ nằm bên trái camera.
 struct NotchWings<Left: View, Right: View>: View {
-    let model: NotchModule
+    let model: NotchSurface
     @ViewBuilder let left: Left
     @ViewBuilder let right: Right
 
@@ -328,7 +328,7 @@ struct NotchWings<Left: View, Right: View>: View {
 // MARK: - Lúc mở
 
 struct NotchExpandedView: View {
-    let model: NotchModule
+    let model: NotchSurface
 
     var body: some View {
         VStack(spacing: 0) {
@@ -388,19 +388,25 @@ struct NotchExpandedView: View {
         return c
     }
 
-    @ViewBuilder private var header: some View {
-        if claude != nil {
-            Label("Claude Code", systemImage: "sparkle")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(ZTheme.orange.light)
-                .padding(.horizontal, 8)
-        } else {
-            tabs
+    /// Bên trái camera: tab (hoặc nhãn Claude Code), rồi chấm micro / camera. Bên phải đã nhiều thứ, để hai bên cân.
+    private var header: some View {
+        HStack(spacing: 12) {
+            if claude != nil {
+                Label("Claude Code", systemImage: "sparkle")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(ZTheme.orange.light)
+                    .padding(.horizontal, 8)
+            } else {
+                tabs
+            }
+            if model.showsPrivacyChip {
+                PrivacyChip(micApps: model.micApps, camera: model.cameraOn)
+            }
         }
     }
 
     private var tabs: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 2) {
             tabButton(.nowPlaying, symbol: "music.note", title: L("Nhạc", "Music"))
             tabButton(.controls, symbol: "switch.2", title: L("Điều khiển", "Controls"))
             if model.calendar != nil {
@@ -497,88 +503,93 @@ struct TabLabelStyle: LabelStyle {
 }
 
 struct NotchNowPlayingView: View {
-    let model: NotchModule
+    let model: NotchSurface
 
     var body: some View {
-        if model.showLyrics {
-            NotchLyricsView(model: model)
-        } else {
+        VStack(spacing: 10) {
             player
+            // Lời dưới trình phát: có lời thì hai dòng chạy theo nhạc, không có thì báo (`showsInlineLyrics`).
+            if model.showsInlineLyrics {
+                NotchInlineLyrics(model: model)
+                    .frame(height: 36)
+                    .transition(.opacity)
+            }
         }
+        .background(alignment: .leading) { glow }
     }
 
+    /// Hàng trên: ảnh bìa, tên bài / ca sĩ, nút điều khiển kèm âm lượng và nút Lời. Dưới: thanh thời gian cả chiều ngang.
     @ViewBuilder private var player: some View {
         let track = model.track
         let tint = ArtworkColor.of(track?.artwork)
-        HStack(spacing: 18) {
-            Button { model.openPlayer() } label: { NotchCover(track: track, tint: tint) }
-                .buttonStyle(.plain)
-                .help(L("Mở trình phát", "Open player"))
-
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .top, spacing: 8) {
-                    if let t = track {
-                        VStack(alignment: .leading, spacing: 3) {
-                            HStack(spacing: 8) {
-                                Text(t.title).font(.system(size: 15.5, weight: .bold)).lineLimit(1)
-                                // Sóng nhạc Core Animation: chạy khi đang phát, 0% CPU.
-                                PlayingBars(color: NSColor(tint), playing: t.isPlaying)
-                                    .frame(width: 13, height: 12)
-                                    .opacity(t.isPlaying ? 1 : 0.5)
-                            }
-                            Text(Self.subtitle(t))
-                                .font(.system(size: 12)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
-                        }
-                    } else {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(L("Chưa có nhạc đang phát", "Nothing playing")).font(.system(size: 15, weight: .bold))
-                            Text(L("Phát nhạc ở bất kỳ app nào, kể cả trình duyệt, bài sẽ hiện ở đây.",
-                                   "Play something in any app, browsers included, and it shows up here."))
-                                .font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.5))
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    Spacer(minLength: 0)
-                    if track != nil { LyricsToggle(model: model) }
-                }
-                Spacer(minLength: 8)
-                if let t = track {
-                    NotchScrubber(track: t, tint: tint, onSeek: model.canSeek ? { model.seek(to: $0) } : nil)
-                }
-                HStack(spacing: 26) {
-                    NotchControl(symbol: "backward.fill", size: 16) { model.previousTrack() }
-                    Button { model.playPause() } label: {
-                        Image(systemName: track?.isPlaying == true ? "pause.fill" : "play.fill")
-                            .font(.system(size: 17, weight: .bold))
-                            .foregroundStyle(.black)
-                            .frame(width: 40, height: 40)
-                            .background(Circle().fill(.white))
-                            .shadow(color: tint.opacity(track?.artwork == nil ? 0 : 0.5), radius: 10)
-                            .contentShape(Circle())
-                    }
+        VStack(spacing: 12) {
+            HStack(alignment: .center, spacing: 16) {
+                Button { model.openPlayer() } label: { NotchCover(track: track, tint: tint, size: 72) }
                     .buttonStyle(.plain)
-                    NotchControl(symbol: "forward.fill", size: 16) { model.nextTrack() }
+                    .help(L("Mở trình phát", "Open player"))
+                info(track, tint).frame(maxWidth: .infinity, alignment: .leading)
+                // Hai hàng cùng bề rộng như mẫu: ⏪ thẳng trên mép trái hàng dưới, ⏸ ở giữa, ⏩ thẳng trên cuối thanh âm
+                // lượng (cũng là mép phải của thanh thời gian).
+                VStack(spacing: 8) {
+                    HStack(spacing: 0) {
+                        PlayerButton(symbol: "backward.fill", size: 17) { model.previousTrack() }
+                        Spacer(minLength: 0)
+                        PlayerButton(symbol: track?.isPlaying == true ? "pause.fill" : "play.fill", size: 25) { model.playPause() }
+                        Spacer(minLength: 0)
+                        PlayerButton(symbol: "forward.fill", size: 17) { model.nextTrack() }
+                    }
+                    .opacity(track == nil ? 0.4 : 1)
+                    PlayerVolume(tint: tint)
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.top, 4)
-                .opacity(track == nil ? 0.4 : 1)
+                .frame(width: 184)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            if let t = track {
+                NotchScrubber(track: t, tint: tint, onSeek: model.canSeek ? { model.seek(to: $0) } : nil)
+            }
         }
-        .background(alignment: .leading) {
-            // Nền là chính ảnh bìa, làm mờ và mờ dần ra mép: màu của bài trải ra cả khung. Ảnh tĩnh, chỉ vẽ khi notch mở.
-            if let art = track?.artwork {
-                Image(nsImage: art)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-                    .frame(width: 360, height: 220)
-                    .blur(radius: 46)
-                    .saturation(1.3)
-                    .opacity(0.55)
-                    .mask(RadialGradient(colors: [.black, .black.opacity(0.4), .clear], center: .center, startRadius: 30, endRadius: 190))
-                    .offset(x: -70)
-                    .allowsHitTesting(false)
+    }
+
+    @ViewBuilder private func info(_ track: NowPlayingTrack?, _ tint: Color) -> some View {
+        if let t = track {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 8) {
+                    Text(t.title).font(.system(size: 17, weight: .bold)).lineLimit(1)
+                    // Sóng nhạc Core Animation: chạy khi đang phát, 0% CPU.
+                    PlayingBars(color: NSColor(tint), playing: t.isPlaying)
+                        .frame(width: 13, height: 12)
+                        .opacity(t.isPlaying ? 1 : 0.5)
+                }
+                Text(Self.subtitle(t))
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(tint)
+                    .lineLimit(1)
             }
+        } else {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(L("Chưa có nhạc đang phát", "Nothing playing")).font(.system(size: 16, weight: .bold))
+                Text(L("Phát nhạc ở bất kỳ app nào, kể cả trình duyệt, bài sẽ hiện ở đây.",
+                       "Play something in any app, browsers included, and it shows up here."))
+                    .font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.5))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    /// Nền là chính ảnh bìa, làm mờ và mờ dần ra mép: màu của bài trải ra cả khung (cả phần lời). Ảnh tĩnh, chỉ vẽ
+    /// khi notch mở.
+    @ViewBuilder private var glow: some View {
+        if let art = model.track?.artwork {
+            let h: CGFloat = model.showsInlineLyrics ? 290 : 220
+            Image(nsImage: art)
+                .resizable()
+                .aspectRatio(contentMode: .fill)
+                .frame(width: 360, height: h)
+                .blur(radius: 46)
+                .saturation(1.3)
+                .opacity(0.55)
+                .mask(RadialGradient(colors: [.black, .black.opacity(0.4), .clear], center: .center, startRadius: 30, endRadius: 190))
+                .offset(x: -70)
+                .allowsHitTesting(false)
         }
     }
 
@@ -594,25 +605,28 @@ struct NotchNowPlayingView: View {
 struct NotchCover: View {
     let track: NowPlayingTrack?
     let tint: Color
+    var size: CGFloat = 96
 
     var body: some View {
-        NotchArtwork(track: track, size: 96, corner: 18)
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 1))
-            .shadow(color: tint.opacity(track?.artwork == nil ? 0 : 0.6), radius: 20, y: 4)
+        let corner = size * 0.19
+        let badge = (size * 0.3).rounded()
+        NotchArtwork(track: track, size: size, corner: corner)
+            .overlay(RoundedRectangle(cornerRadius: corner, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 1))
+            .shadow(color: tint.opacity(track?.artwork == nil ? 0 : 0.6), radius: size * 0.2, y: 4)
             .overlay(alignment: .bottomTrailing) {
                 if track?.artwork != nil, let icon = NotchIcons.icon(for: track?.bundleID) {
                     Image(nsImage: icon)
                         .resizable()
-                        .frame(width: 26, height: 26)
+                        .frame(width: badge, height: badge)
                         .background(Circle().fill(.black).padding(-2))
-                        .offset(x: 7, y: 7)
+                        .offset(x: badge * 0.27, y: badge * 0.27)
                 }
             }
     }
 }
 
-/// Thanh tiến độ kéo được để tua (khi trình phát cho phép). Rê chuột vào thì dày lên và hiện núm.
-/// TimelineView chỉ chạy khi notch đang mở và đang phát (bị huỷ cùng cây view khi thu gọn).
+/// Thanh thời gian của trình phát: phần đã phát là sóng lượn (chạy khi đang phát, phẳng khi dừng), phần còn lại là
+/// đường mảnh, nút kéo là vạch dọc; thời gian đã phát / còn lại nằm dưới. Kéo hoặc bấm để tua.
 struct NotchScrubber: View {
     let track: NowPlayingTrack
     let tint: Color
@@ -628,51 +642,248 @@ struct NotchScrubber: View {
             } else {
                 bar(drag.map { $0 * d } ?? (track.elapsed(at: Date()) ?? 0), d)
             }
-        } else if let d = track.duration, d > 0 {
-            Text(NotchProgress.format(d)).font(.system(size: 10).monospacedDigit()).foregroundStyle(.white.opacity(0.5))
+        } else {
+            // Không biết thời lượng (livestream, trình duyệt không báo): sóng chạy cả thanh, không tua được. Vẫn chừa chỗ
+            // hàng thời gian để khối trình phát cao như mọi bài, không bị đẩy lệch lên.
+            VStack(spacing: 3) {
+                WavyProgress(progress: 1, playing: track.isPlaying, tint: NSColor(tint), jump: true, active: false, showsKnob: false)
+                    .frame(height: 16)
+                Text(" ").font(.system(size: 10, weight: .medium).monospacedDigit())
+            }
         }
     }
 
     private func bar(_ elapsed: Double, _ duration: Double) -> some View {
         let frac = min(max(drag ?? elapsed / duration, 0), 1)
         let active = onSeek != nil && (hover || drag != nil)
-        return HStack(spacing: 8) {
-            Text(NotchProgress.format(elapsed)).frame(width: 34, alignment: .leading)
+        return VStack(spacing: 3) {
             GeometryReader { g in
-                let h: CGFloat = active ? 6 : 4
-                ZStack(alignment: .leading) {
-                    Capsule().fill(.white.opacity(0.16)).frame(height: h)
-                    Capsule()
-                        .fill(LinearGradient(colors: [tint.opacity(0.95), .white], startPoint: .leading, endPoint: .trailing))
-                        .frame(width: max(h, g.size.width * frac), height: h)
-                    if active {
-                        Circle().fill(.white)
-                            .frame(width: 12, height: 12)
-                            .shadow(color: .black.opacity(0.4), radius: 2)
-                            .offset(x: g.size.width * frac - 6)
-                    }
-                }
-                .frame(maxHeight: .infinity)
-                .contentShape(Rectangle())
-                .gesture(DragGesture(minimumDistance: 0)
-                    .onChanged { v in
-                        guard onSeek != nil, g.size.width > 0 else { return }
-                        drag = min(max(v.location.x / g.size.width, 0), 1)
-                    }
-                    .onEnded { v in
-                        guard let onSeek, g.size.width > 0 else { return }
-                        onSeek(min(max(v.location.x / g.size.width, 0), 1) * duration)
-                        drag = nil
-                    })
+                WavyProgress(progress: frac, playing: track.isPlaying && drag == nil, tint: NSColor(tint),
+                             jump: drag != nil, active: active)
+                    .contentShape(Rectangle())
+                    .gesture(DragGesture(minimumDistance: 0)
+                        .onChanged { v in
+                            guard onSeek != nil, g.size.width > 0 else { return }
+                            drag = min(max(v.location.x / g.size.width, 0), 1)
+                        }
+                        .onEnded { v in
+                            guard let onSeek, g.size.width > 0 else { return }
+                            onSeek(min(max(v.location.x / g.size.width, 0), 1) * duration)
+                            drag = nil
+                        })
             }
-            .frame(height: 14)
+            .frame(height: 16)
             .onHover { hover = $0 }
-            Text("-" + NotchProgress.format(max(duration - elapsed, 0))).frame(width: 40, alignment: .trailing)
+            HStack {
+                Text(NotchProgress.format(elapsed))
+                Spacer(minLength: 0)
+                Text("-" + NotchProgress.format(max(duration - elapsed, 0)))
+            }
+            .font(.system(size: 10, weight: .medium).monospacedDigit())
+            .foregroundStyle(.white.opacity(0.5))
         }
-        .font(.system(size: 10).monospacedDigit())
-        .foregroundStyle(.white.opacity(0.55))
-        .animation(.easeOut(duration: 0.12), value: active)
         .help(onSeek == nil ? "" : L("Kéo để tua", "Drag to seek"))
+    }
+}
+
+struct WavyProgress: NSViewRepresentable {
+    let progress: Double
+    let playing: Bool
+    let tint: NSColor
+    /// Đang kéo: nút kéo đi theo chuột ngay, không trượt.
+    let jump: Bool
+    /// Rê chuột / đang kéo: nút kéo cao hơn.
+    let active: Bool
+    /// Không biết thời lượng: sóng chạy cả thanh, không có nút kéo.
+    var showsKnob = true
+
+    func makeNSView(context: Context) -> WavyProgressView { WavyProgressView() }
+
+    func updateNSView(_ v: WavyProgressView, context: Context) {
+        v.configure(progress: progress, playing: playing, tint: tint, jump: jump, active: active, showsKnob: showsKnob)
+    }
+}
+
+/// Nút của trình phát: khung vừa khít icon (mép icon thẳng hàng với thanh bên dưới), vùng bấm và vòng sáng khi rê
+/// chuột rộng thêm 8pt mỗi bên mà không chiếm chỗ.
+struct PlayerButton: View {
+    let symbol: String
+    let size: CGFloat
+    let action: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: size, weight: .semibold))
+                .frame(height: size + 6)
+                .padding(8)
+                .background(Circle().fill(.white.opacity(hover ? 0.12 : 0)))
+                .contentShape(Circle())
+                .padding(-8)
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+    }
+}
+
+/// Âm lượng loa đang dùng, cạnh nút điều khiển của trình phát. Module Âm thanh luôn nghe thay đổi nên phím âm lượng
+/// cũng cập nhật thanh này. Loa không chỉnh được (TV qua HDMI) thì mờ đi; tắt module Âm thanh thì không hiện.
+struct PlayerVolume: View {
+    let tint: Color
+
+    var body: some View {
+        if let audio = ModuleManager.shared.module(AudioModule.self) {
+            let settable = ZAudioHAL.canSetVolume(audio.outputID, output: true) || audio.previewSettable
+            let v = audio.outputMuted ? 0 : Double(audio.outputVolume)
+            HStack(spacing: 6) {
+                Button { audio.toggleOutputMute() } label: {
+                    Image(systemName: MediaKeyEvent.volumeSymbol(v, muted: audio.outputMuted))
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.6))
+                        .frame(width: 16, height: 16)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(audio.outputMuted ? L("Bật tiếng", "Unmute") : L("Tắt tiếng", "Mute"))
+                ControlSlider(value: v, tint: tint) { audio.setOutputVolume(Float($0)) }
+                    .frame(maxWidth: .infinity)
+                    .disabled(!settable)
+                    .opacity(settable ? 1 : 0.35)
+            }
+            .help(settable ? "\(Int((v * 100).rounded()))%" : L("Loa này chỉnh âm lượng trên chính nó", "This output has its own volume control"))
+        }
+    }
+}
+
+/// Vẽ bằng Core Animation: sóng là CAShapeLayer dài hơn khung một bước sóng, dịch ngang lặp mãi (render server làm,
+/// app không vẽ lại mỗi khung hình), bị cắt tới chỗ đang phát. Tiến độ đổi mỗi giây thì trượt mượt trong 1 giây.
+final class WavyProgressView: NSView {
+    private let clip = CALayer()
+    private let wave = CAShapeLayer()
+    private let rest = CALayer()
+    private let knob = CALayer()
+    private var progress: Double = 0
+    private var playing = false
+    private var active = false
+    private var waveWidth: CGFloat = 0
+    private var configured = false
+    private var showsKnob = true
+    private static let wavelength: CGFloat = 14
+    private static let amplitude: CGFloat = 2.5
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        clip.masksToBounds = true
+        wave.fillColor = nil
+        wave.lineWidth = 2.4
+        wave.lineCap = .round
+        wave.lineJoin = .round
+        rest.backgroundColor = NSColor.white.withAlphaComponent(0.2).cgColor
+        knob.backgroundColor = NSColor.white.cgColor
+        knob.shadowColor = NSColor.black.cgColor
+        knob.shadowOpacity = 0.35
+        knob.shadowRadius = 1.5
+        knob.shadowOffset = .zero
+        clip.addSublayer(wave)
+        for l in [rest, clip, knob] { layer?.addSublayer(l) }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        let scale = window?.backingScaleFactor ?? 2
+        for l in [clip, wave, rest, knob] { l.contentsScale = scale }
+    }
+
+    override func layout() {
+        super.layout()
+        let w = bounds.width + 2 * Self.wavelength
+        if abs(w - waveWidth) > 0.5 {
+            waveWidth = w
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            wave.frame = CGRect(x: -Self.wavelength, y: 0, width: w, height: bounds.height)
+            wave.path = path(playing ? Self.amplitude : 0)
+            CATransaction.commit()
+        }
+        place(animated: false)
+    }
+
+    func configure(progress p: Double, playing: Bool, tint: NSColor, jump: Bool, active: Bool, showsKnob: Bool = true) {
+        wave.strokeColor = tint.cgColor
+        if showsKnob != self.showsKnob {
+            self.showsKnob = showsKnob
+            knob.isHidden = !showsKnob
+            rest.isHidden = !showsKnob
+        }
+        let p = min(max(p, 0), 1)
+        // Mỗi giây tiến một chút: trượt; tua, đổi bài, đang kéo: nhảy.
+        let smooth = configured && playing && !jump && p >= progress && p - progress < 0.05
+        progress = p
+        let activeChanged = active != self.active
+        self.active = active
+        place(animated: smooth, knobOnly: !smooth && activeChanged)
+        if !configured || playing != self.playing {
+            self.playing = playing
+            flow()
+        }
+        configured = true
+    }
+
+    /// Sóng chạy khi đang phát; dừng thì duỗi phẳng (path đổi có animation ngầm của CAShapeLayer).
+    private func flow() {
+        wave.removeAnimation(forKey: "flow")
+        CATransaction.begin()
+        CATransaction.setAnimationDuration(0.35)
+        wave.path = path(playing ? Self.amplitude : 0)
+        CATransaction.commit()
+        guard playing else { return }
+        let a = CABasicAnimation(keyPath: "transform.translation.x")
+        a.fromValue = 0
+        a.toValue = Self.wavelength
+        a.duration = 1.1
+        a.repeatCount = .infinity
+        a.isRemovedOnCompletion = false
+        wave.add(a, forKey: "flow")
+    }
+
+    private func path(_ amplitude: CGFloat) -> CGPath {
+        let p = CGMutablePath()
+        let mid = bounds.height / 2
+        p.move(to: CGPoint(x: 0, y: mid))
+        var x: CGFloat = 0
+        while x < waveWidth {
+            x = min(waveWidth, x + 1)
+            p.addLine(to: CGPoint(x: x, y: mid + amplitude * sin(x / Self.wavelength * 2 * .pi)))
+        }
+        return p
+    }
+
+    private func place(animated: Bool, knobOnly: Bool = false) {
+        let w = bounds.width, h = bounds.height, mid = h / 2
+        guard w > 0 else { return }
+        let x = showsKnob ? w * progress : w
+        let gap: CGFloat = showsKnob ? 4 : 0
+        let kh: CGFloat = active ? 16 : 12
+        CATransaction.begin()
+        if animated {
+            CATransaction.setAnimationDuration(1)
+            CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .linear))
+        } else if knobOnly {
+            CATransaction.setAnimationDuration(0.12)
+        } else {
+            CATransaction.setDisableActions(true)
+        }
+        clip.frame = CGRect(x: 0, y: 0, width: max(0, x - gap), height: h)
+        rest.frame = CGRect(x: min(w, x + gap), y: mid - 1, width: max(0, w - x - gap), height: 2)
+        rest.cornerRadius = 1
+        knob.frame = CGRect(x: x - 2, y: mid - kh / 2, width: 4, height: kh)
+        knob.cornerRadius = 2
+        CATransaction.commit()
     }
 }
 
@@ -816,7 +1027,7 @@ struct NotchProgress: View {
 // MARK: - Kệ file
 
 struct NotchShelfView: View {
-    let model: NotchModule
+    let model: NotchSurface
 
     var body: some View {
         if model.shelf.isEmpty {
@@ -865,7 +1076,7 @@ struct NotchShelfView: View {
 
 struct NotchShelfTile: View {
     let url: URL
-    let model: NotchModule
+    let model: NotchSurface
     @State private var hover = false
 
     var body: some View {
@@ -902,5 +1113,40 @@ struct NotchShelfTile: View {
             Button(L("Bỏ khỏi kệ", "Remove from shelf")) { model.removeFromShelf(url) }
         }
         .help(url.path)
+    }
+}
+
+/// Hàng trên lúc mở: camera đang bật (xanh), app đang dùng micro (cam, kèm icon app).
+struct PrivacyChip: View {
+    let micApps: Set<String>
+    let camera: Bool
+
+    var body: some View {
+        let apps = micApps.sorted()
+        HStack(spacing: 4) {
+            if camera {
+                Image(systemName: "video.fill").foregroundStyle(ZTheme.green.light)
+            }
+            if !apps.isEmpty {
+                Image(systemName: "mic.fill").foregroundStyle(ZTheme.orange.light)
+                ForEach(apps.prefix(2), id: \.self) { id in
+                    if let icon = NotchIcons.icon(for: id) {
+                        Image(nsImage: icon).resizable().frame(width: 14, height: 14)
+                    }
+                }
+            }
+        }
+        .font(.system(size: 11, weight: .semibold))
+        .help(help(apps))
+    }
+
+    private func help(_ apps: [String]) -> String {
+        var parts: [String] = []
+        if camera { parts.append(L("Camera đang bật", "Camera is on")) }
+        if !apps.isEmpty {
+            let names = apps.map { NotchIcons.name(for: $0) ?? $0 }.joined(separator: ", ")
+            parts.append(L("Đang dùng micro: \(names)", "Using the mic: \(names)"))
+        }
+        return parts.joined(separator: " · ")
     }
 }

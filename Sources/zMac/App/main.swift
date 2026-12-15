@@ -50,7 +50,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--render-ui"), CommandLine.argu
     MainActor.assumeIsolated { UIPreview.run(to: CommandLine.arguments[i + 1]) }
     exit(0)
 }
-// Chỉ bản debug: đo CPU của một hoạt hình (UIPreview.swift). zMac --bench-anim waveform|pet|none GIÂY
+// Chỉ bản debug: đo CPU của một hoạt hình (UIPreview.swift). zMac --bench-anim waveform|pet|scrubber|none GIÂY
 if let i = CommandLine.arguments.firstIndex(of: "--bench-anim"), CommandLine.arguments.count > i + 2 {
     MainActor.assumeIsolated {
         UIPreview.benchAnimation(CommandLine.arguments[i + 1], seconds: Double(CommandLine.arguments[i + 2]) ?? 8)

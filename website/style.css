@@ -439,7 +439,6 @@ kbd {
 .nt-tab .i, .nt-claude .i { width: 1.1em; height: 1.1em; }
 .nt-tab span { display: none; }
 .notch:not(.m-pet) .nt-music, .notch.m-pet .nt-paw { background: rgba(255, 255, 255, .16); color: #fff; }
-.notch:not(.m-pet) .nt-music span, .notch.m-pet .nt-paw span { display: inline; }
 .nt-claude { display: none; align-items: center; gap: .35em; font-size: .78em; font-weight: 700; color: var(--o1); }
 .notch.m-claude .nt-tabs { display: none; }
 .notch.m-claude .nt-claude { display: inline-flex; }
@@ -449,18 +448,18 @@ kbd {
 .nt-use i { width: 1px; height: .9em; margin: 0 .25em; background: rgba(255, 255, 255, .2); }
 .n-open {
   position: absolute; left: 0; right: 0; top: 2em; bottom: 0; padding: .5em 1.4em 1.1em;
-  display: grid; grid-template-columns: 1.45fr 1fr; grid-template-rows: minmax(0, 1fr); gap: 1.3em;
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 1.3em;
   visibility: hidden; opacity: 0; transition: opacity .15s, visibility 0s .15s;
 }
 .notch.open .n-open { visibility: visible; opacity: 1; transition: opacity .25s .22s, visibility 0s; }
-/* Cột trái đổi theo chế độ: trình phát, lời, thú cưng, hoặc thẻ Claude chiếm cả notch */
-.n-open > .np, .n-open > .ly, .n-open > .npet, .n-open > .ncl { display: none; }
-.notch:not(.m-lyrics):not(.m-pet):not(.m-claude) .n-open > .np { display: grid; }
-.notch.m-lyrics:not(.m-pet):not(.m-claude) .n-open > .ly { display: flex; }
+/* Notch mở đổi theo chế độ: trình phát (có lời bên dưới khi bật), thú cưng, hoặc thẻ Claude */
+.n-open > .np, .n-open > .npet, .n-open > .ncl { display: none; }
+.notch:not(.m-pet):not(.m-claude) .n-open > .np { display: grid; }
 .notch.m-pet .n-open > .npet { display: flex; }
-.notch.m-claude .n-open > .ncl { display: flex; grid-column: 1 / -1; }
-.notch.m-claude .n-open > .cal { display: none; }
-.np { grid-template-columns: auto minmax(0, 1fr) auto; gap: .5em .8em; align-items: center; align-content: center; }
+.notch.m-claude .n-open > .ncl { display: flex; }
+.notch.open.m-lyrics { height: 13em; }
+/* Trình phát như app: ảnh bìa, tên / ca sĩ (màu theo ảnh bìa), nút điều khiển trên thanh âm lượng; thanh sóng cả chiều ngang */
+.np { --tint: #f3a08c; grid-template-columns: auto minmax(0, 1fr) auto; gap: .75em 1em; align-items: center; align-content: center; }
 /* Ảnh bìa minh hoạ, kèm huy hiệu trình phát (ở đây là trình duyệt) */
 .np-art {
   position: relative; width: 3.2em; height: 3.2em; border-radius: .7em;
@@ -471,30 +470,38 @@ kbd {
 .np-badge .i { width: .9em; height: .9em; stroke-width: 2.2; }
 .np-t { min-width: 0; }
 .np-t b, .np-t span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.np-t span { font-size: .82em; color: rgba(255, 255, 255, .6); }
-.np-ctl { grid-column: 1 / -1; display: flex; justify-content: center; gap: 1.2em; }
-.np-ctl button { display: grid; place-items: center; width: 2.1em; height: 2.1em; border: 0; border-radius: 50%; background: none; color: #fff; cursor: pointer; }
+.np-t span { font-size: .82em; color: var(--tint); }
+.np-right { display: flex; flex-direction: column; gap: .4em; width: 8.4em; }
+.np-ctl { display: flex; justify-content: space-between; align-items: center; }
+.np-ctl button { display: grid; place-items: center; width: 1.25em; height: 1.6em; margin: 0 -.3em; padding: 0 .3em; box-sizing: content-box; border: 0; border-radius: 50%; background: none; color: #fff; cursor: pointer; }
 .np-ctl button:hover { background: rgba(255, 255, 255, .12); }
-.np-ctl .i { width: 1.25em; height: 1.25em; }
+.np-ctl .i { width: 1.15em; height: 1.15em; }
+.np-vol { display: flex; align-items: center; gap: .45em; color: rgba(255, 255, 255, .6); }
+.np-vol .i { width: .9em; height: .9em; flex: none; }
+.np-vol i { flex: 1; height: .28em; border-radius: 1em; background: rgba(255, 255, 255, .2); }
+.np-vol b { position: relative; display: block; width: 62%; height: 100%; border-radius: 1em; background: var(--tint); }
+.np-vol b::after { content: ""; position: absolute; right: -.35em; top: 50%; width: .7em; height: .7em; translate: 0 -50%; border-radius: 50%; background: #fff; }
 #np-play .i { width: 1.5em; height: 1.5em; }
-.np-bar { grid-column: 1 / -1; display: flex; align-items: center; gap: .6em; font-size: .72em; color: rgba(255, 255, 255, .6); font-variant-numeric: tabular-nums; }
-.np-bar i { flex: 1; height: .45em; border-radius: 1em; background: rgba(255, 255, 255, .2); overflow: hidden; }
-.np-bar b { display: block; height: 100%; width: 22%; border-radius: 1em; background: #fff; transition: width .9s linear; }
-/* Nút Lời */
-.ly-btn { display: grid; place-items: center; align-self: start; width: 1.9em; height: 1.9em; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .12); color: #fff; cursor: pointer; }
-.ly-btn:hover { background: rgba(255, 255, 255, .2); }
-.ly-btn .i { width: 1em; height: 1em; }
-.ly-btn.on { background: #fff; color: #000; }
-/* Lời bài hát: dòng đang hát sáng và to hơn, cả khối trượt lên */
-.ly { flex-direction: column; gap: .45em; min-width: 0; min-height: 0; overflow: hidden; }
-.ly-h { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .6em; align-items: center; }
-.ly-h .ly-btn { align-self: center; }
-.np-art.sm { width: 2.2em; height: 2.2em; border-radius: .5em; }
-.ly-box { flex: 1; min-height: 0; overflow: hidden; }
-.ly-in { font-size: .92em; transition: transform .45s cubic-bezier(.3, .8, .4, 1); }
-.ly-in p { margin: 0; height: 1.55em; line-height: 1.55em; font-weight: 600; color: rgba(255, 255, 255, .42); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transform-origin: left center; transition: color .3s, transform .3s; }
-.ly-in p.past { color: rgba(255, 255, 255, .22); }
-.ly-in p.cur { color: #fff; font-weight: 750; transform: scale(1.1); }
+.np-bar { grid-column: 1 / -1; display: flex; flex-direction: column; gap: .3em; }
+.np-track { display: flex; align-items: center; gap: .2em; height: .8em; }
+/* Phần đã phát: sóng lặp lại (một bước sóng), trôi sang phải khi đang phát */
+.np-done {
+  flex: none; width: 22%; height: .7em; transition: width .9s linear;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 14'%3E%3Cpath d='M0 7Q4.5 1 9 7T18 7' fill='none' stroke='%23f3a08c' stroke-width='2.2'/%3E%3C/svg%3E") repeat-x left center / .9em .7em;
+  animation: np-wave 1.1s linear infinite;
+}
+.np.paused .np-done { animation-play-state: paused; }
+@keyframes np-wave { to { background-position-x: .9em; } }
+.np-knob { flex: none; width: .2em; height: .85em; border-radius: .1em; background: #fff; }
+.np-rest { flex: 1; height: 2px; border-radius: 1px; background: rgba(255, 255, 255, .2); }
+.np-time { display: flex; justify-content: space-between; font-size: .68em; font-weight: 600; color: rgba(255, 255, 255, .5); font-variant-numeric: tabular-nums; }
+/* Lời bài hát: dòng đang hát và dòng kế, giữa, dưới thanh thời gian */
+.np-ly { grid-column: 1 / -1; display: none; flex-direction: column; align-items: center; gap: .1em; min-width: 0; text-align: center; }
+.notch.m-lyrics .np-ly { display: flex; }
+.np-ly b, .np-ly span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity .25s, translate .25s; }
+.np-ly b { font-size: .95em; font-weight: 750; }
+.np-ly span { font-size: .78em; color: rgba(255, 255, 255, .45); }
+.np-ly.swap b, .np-ly.swap span { opacity: 0; translate: 0 .3em; }
 /* Thú cưng lúc mở */
 .npet { align-items: stretch; gap: 1em; min-width: 0; }
 .pet-stage { position: relative; flex: 1; min-width: 0; border-bottom: 2px solid rgba(255, 255, 255, .1); }
@@ -535,24 +542,6 @@ kbd {
 .ncl-b button { padding: .38em .9em; font: inherit; font-size: .78em; font-weight: 650; white-space: nowrap; }
 .ncl-b .deny { background: rgba(255, 95, 87, .2); color: #ff8a82; }
 .ncl-b .allow, .ncl-b .allow:hover { background: #fff; color: #000; }
-/* Lịch: cột phải */
-.cal { display: flex; flex-direction: column; justify-content: center; gap: .5em; padding-left: 1.2em; border-left: 1px solid rgba(255, 255, 255, .12); min-width: 0; }
-.cal-h { display: flex; align-items: center; justify-content: space-between; font-size: .84em; }
-.cal-h span { color: rgba(255, 255, 255, .5); letter-spacing: .3em; }
-.cal-w { display: grid; grid-template-columns: repeat(7, 1fr); }
-.cal-w span { display: flex; flex-direction: column; align-items: center; gap: .15em; font-size: .6em; font-weight: 650; color: rgba(255, 255, 255, .45); }
-.cal-w b { display: grid; place-items: center; width: 1.85em; height: 1.85em; border-radius: 50%; font-size: 1.45em; font-weight: 600; color: rgba(255, 255, 255, .85); font-variant-numeric: tabular-nums; }
-.cal-w .today { color: #fff; }
-.cal-w .today b { background: #ff453a; color: #fff; font-weight: 750; }
-.cal-w i { width: .4em; height: .4em; border-radius: 50%; }
-.cal-w .busy i { background: rgba(255, 255, 255, .55); }
-.cal-e { display: flex; align-items: center; gap: .5em; font-size: .78em; }
-.cal-e > i { width: .22em; height: 2.3em; border-radius: 1em; background: var(--g1); flex: none; }
-.cal-e > span:first-of-type { flex: 1; min-width: 0; }
-.cal-e b, .cal-e small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cal-e small { color: rgba(255, 255, 255, .55); font-variant-numeric: tabular-nums; }
-.meet { display: inline-flex; align-items: center; gap: .3em; padding: .3em .7em; border-radius: 1em; background: #2f7bf6; font-size: .9em; font-weight: 650; flex: none; }
-.meet .i { width: 1em; height: 1em; }
 /* Terminal của demo Claude */
 .cl-win { left: 50%; top: 31%; width: min(30em, 90%); height: 62%; translate: -50% 0; }
 .cl-win .term code.c-task { color: #ffb37a; }

@@ -25,6 +25,7 @@ enum UIPreview {
         manager.module(CalendarModule.self)?.previewSample()
         manager.module(DevicesModule.self)?.previewSample()
         manager.module(TeamModule.self)?.previewSample()
+        manager.module(AudioModule.self)?.previewVolume(0.62)
 
         for sel in ["general", "performance"] + manager.types.map({ $0.id }) + ["about"] {
             save("settings-\(sel)", SettingsRoot(selection: sel), CGSize(width: 860, height: 620), to: out)
@@ -45,7 +46,22 @@ enum UIPreview {
         LangState.shared.previewSet(vietnamese: lang)
 
         if let notch = manager.module(NotchModule.self) {
-            let size = CGSize(width: notch.expandedSize.width + 160, height: notch.expandedSize.height + 40)
+            // Lời tự hiện dưới trình phát khi bật: ảnh chính có lời mẫu.
+            notch.lyricsEnabled = true
+            notch.lyrics.previewSet(.found(.synced(sampleLyrics)), for: sampleTrack)
+            notch.preview(open: true, track: sampleTrack, hud: nil)
+            let size = CGSize(width: notch.previewSurface.expandedSize.width + 160, height: notch.previewSurface.expandedSize.height + 40)
+            notch.preview(open: true, track: sampleTrack, hud: nil)
+            save("notch-open", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, size, to: out)
+            // Video trình duyệt / livestream: không có thời lượng, sóng chạy cả thanh, không có nút kéo.
+            var stream = sampleTrack
+            stream.duration = nil
+            stream.position = nil
+            stream.bundleID = "com.brave.Browser"
+            stream.title = "Restream hôm qua"
+            stream.artist = "MixiGaming"
+            notch.preview(open: true, track: stream, hud: nil)
+            save("notch-open-stream", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, size, to: out)
             notch.preview(open: true, track: sampleTrack, hud: nil)
 
             // Ảnh đầu README: notch đang mở và HUD ⌥⇥ trên cùng một nền.
@@ -73,12 +89,16 @@ enum UIPreview {
                 save("notch-claude-plan", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, tall, to: out)
                 claude.clearPreview()
             }
-            notch.showLyrics = true
+            // Lời dưới trình phát: chưa bật (hỏi bật), không tìm thấy, có lời.
+            notch.preview(open: true, track: sampleTrack, hud: nil)
+            let lyricsSize = CGSize(width: notch.previewSurface.expandedSize.width + 160, height: notch.previewSurface.expandedSize.height + 40)
             notch.lyricsEnabled = false
-            save("notch-lyrics-off", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch) }, size, to: out)
+            save("notch-lyrics-off", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, lyricsSize, to: out)
             notch.lyricsEnabled = true
+            notch.lyrics.previewSet(.notFound, for: sampleTrack)
+            save("notch-lyrics-notfound", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, lyricsSize, to: out)
             notch.lyrics.previewSet(.found(.synced(sampleLyrics)), for: sampleTrack)
-            save("notch-lyrics", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch) }, size, to: out)
+            save("notch-lyrics", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, lyricsSize, to: out)
             // Trình phát trên màn hình khoá (đang bật lời), trên nền giả màn hình khoá.
             for style in [LockScreenStyle.compact, .full] {
                 notch.lockScreenStyle = style
@@ -90,7 +110,6 @@ enum UIPreview {
                     .scrollContentBackground(.hidden).zCompactForm() },
                  CGSize(width: 660, height: 360), to: out)
             notch.lockScreenStyle = .off
-            notch.showLyrics = false
             if manager.module(TeamModule.self) != nil {
                 notch.tab = .team   // trước preview(): kích thước khung tính lúc gọi preview()
                 notch.preview(open: true, track: sampleTrack, hud: nil)
@@ -210,9 +229,12 @@ enum UIPreview {
         let view: AnyView = switch kind {
         case "waveform": AnyView(NotchWaveform(track: track, height: 32))
         case "pet": AnyView(PetLoopView(kind: .cat, loop: .idle, pixel: 2).frame(width: 28, height: 30))
+        // Thanh thời gian lượn sóng của trình phát (sóng Core Animation + TimelineView mỗi giây).
+        case "scrubber": AnyView(NotchScrubber(track: track, tint: .pink, onSeek: nil).frame(width: 300))
         default: AnyView(Color.clear)
         }
-        let w = NSPanel(contentRect: NSRect(x: 4, y: 4, width: 40, height: 40),
+        let width: CGFloat = kind == "scrubber" ? 320 : 40
+        let w = NSPanel(contentRect: NSRect(x: 4, y: 4, width: width, height: 40),
                         styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         w.backgroundColor = .black
         w.level = .statusBar
