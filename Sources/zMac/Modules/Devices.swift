@@ -11,7 +11,7 @@ import SwiftUI
 // - IOKit: phụ kiện Apple và thiết bị Bluetooth báo pin chuẩn (thuộc tính BatteryPercent). Không cần quyền.
 // - IOBluetooth: AirPods / Beats / tai nghe (pin trái, phải, hộp). Thuộc tính riêng của Apple, đọc bằng KVC có kiểm
 //   tra trước; cần quyền Bluetooth (chỉ hỏi khi người dùng bấm Cho phép).
-// - GameController: tay cầm PS / Xbox.
+// - GameController: tay cầm PS / Xbox. Chỉ bật khi IOKit thấy tay cầm HID (`gamepadAppeared`).
 // - HID++: Logitech sau đầu thu Unifying / Bolt / Lightspeed (LogitechHIDPP.swift).
 // Đọc lại khi thiết bị kết nối / ngắt, khi mở notch, khi máy thức dậy. Logitech tự báo khi pin đổi.
 
@@ -254,6 +254,16 @@ final class BluetoothPermission: NSObject, CBCentralManagerDelegate {
 // MARK: - Nguồn: tay cầm
 
 enum ControllerBatteryReader {
+    /// Tay cầm HID: Generic Desktop (0x01) với GamePad (0x05), Joystick (0x04), Multi-axis (0x08).
+    static let usages = [5, 4, 8]
+
+    static func matching(usage: Int) -> CFDictionary {
+        let m = IOServiceMatching(kIOHIDDeviceKey) as NSMutableDictionary
+        m[kIOHIDPrimaryUsagePageKey] = 1
+        m[kIOHIDPrimaryUsageKey] = usage
+        return m
+    }
+
     static func read() -> [DeviceBattery] {
         GCController.controllers().compactMap { c in
             guard let b = c.battery, b.batteryState != .unknown else { return nil }
@@ -310,6 +320,8 @@ final class DevicesModule: ZModule {
     @ObservationIgnored private var lastSeen: [String: Date] = [:]
     @ObservationIgnored private var lastLevel: [String: Int] = [:]
     @ObservationIgnored private var running = false
+    /// Đã nghe thông báo GameController (chỉ sau khi thấy tay cầm HID).
+    @ObservationIgnored private var gameControllerOn = false
     #if DEBUG
     @ObservationIgnored fileprivate var previewing = false
     #endif
@@ -326,12 +338,6 @@ final class DevicesModule: ZModule {
         if bluetoothAccess == .granted { bluetooth.start() }
         logitech.onChange = { [weak self] in self?.refresh() }
         logitech.start()
-        let nc = NotificationCenter.default
-        for name in [Notification.Name.GCControllerDidConnect, .GCControllerDidDisconnect] {
-            observers.append(nc.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.refresh() }
-            })
-        }
         observers.append(NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in
@@ -345,6 +351,7 @@ final class DevicesModule: ZModule {
 
     func stop() {
         running = false
+        gameControllerOn = false
         for o in observers {
             NotificationCenter.default.removeObserver(o)
             NSWorkspace.shared.notificationCenter.removeObserver(o)
@@ -373,7 +380,23 @@ final class DevicesModule: ZModule {
         #endif
         guard running else { return }
         let bt = bluetoothAccess == .granted ? BluetoothBatteryWatcher.read() : []
-        process(DeviceBattery.merge([HIDBatteryReader.read(), ControllerBatteryReader.read(), logitech.devices, bt]))
+        let pads = gameControllerOn ? ControllerBatteryReader.read() : []
+        process(DeviceBattery.merge([HIDBatteryReader.read(), pads, logitech.devices, bt]))
+    }
+
+    /// Tay cầm HID vừa xuất hiện: giờ mới bật GameController. Chỉ cần nghe GCControllerDidConnect là AppKit dựng
+    /// bộ đệm giữ tới 4.096 sự kiện chuột / phím gần nhất của app (vài MB) mà zMac không bao giờ đọc. Đã bật thì
+    /// giữ tới khi app thoát (GameController không tắt được), nên máy chưa từng cắm tay cầm thì không đụng tới.
+    private func gamepadAppeared() {
+        guard running, !gameControllerOn else { return }
+        gameControllerOn = true
+        let nc = NotificationCenter.default
+        for name in [Notification.Name.GCControllerDidConnect, .GCControllerDidDisconnect] {
+            observers.append(nc.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.refresh() }
+            })
+        }
+        refresh()
     }
 
     /// Mở notch: đọc lại, và hỏi lại Logitech nếu đã lâu.
@@ -442,6 +465,21 @@ final class DevicesModule: ZModule {
             else { continue }
             while case let s = IOIteratorNext(it), s != 0 { IOObjectRelease(s) }
             hidIterators.append(it)
+        }
+        // Tay cầm: chỉ cần lần xuất hiện đầu, sau đó GameController tự báo kết nối / ngắt.
+        let padCallback: IOServiceMatchingCallback = { ctx, it in
+            var found = false
+            while case let s = IOIteratorNext(it), s != 0 { IOObjectRelease(s); found = true }
+            guard found, let ctx else { return }
+            let me = Unmanaged<DevicesModule>.fromOpaque(ctx).takeUnretainedValue()
+            MainActor.assumeIsolated { me.gamepadAppeared() }
+        }
+        for usage in ControllerBatteryReader.usages {
+            var it: io_iterator_t = 0
+            guard IOServiceAddMatchingNotification(port, kIOFirstMatchNotification, ControllerBatteryReader.matching(usage: usage),
+                                                   padCallback, ctx, &it) == KERN_SUCCESS else { continue }
+            hidIterators.append(it)
+            padCallback(ctx, it)   // tay cầm đã cắm sẵn lúc mở app
         }
     }
 
