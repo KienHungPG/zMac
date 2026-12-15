@@ -352,13 +352,10 @@ struct NotchExpandedView: View {
                         .transition(.opacity)
                 } else if model.showsTeam, let team = model.team {
                     NotchTeamView(team: team, notch: model)
-                } else if let cal = model.calendar {
-                    // Lịch luôn ở cột phải, tab (nhạc / lời / kệ / thú cưng) ở cột trái.
-                    HStack(spacing: 0) {
-                        tabContent.frame(maxWidth: .infinity, maxHeight: .infinity)
-                        Rectangle().fill(.white.opacity(0.1)).frame(width: 1).padding(.vertical, 4).padding(.horizontal, 18)
-                        NotchCalendarView(cal: cal).frame(width: 238)
-                    }
+                } else if model.tab == .controls {
+                    NotchControlsView(model: model, controls: model.controls)
+                } else if model.tab == .calendar, let cal = model.calendar {
+                    NotchCalendarTab(model: model, cal: cal)
                 } else {
                     tabContent
                 }
@@ -378,7 +375,7 @@ struct NotchExpandedView: View {
         case .shelf: NotchShelfView(model: model)
         case .pet:
             if let pet = ModuleManager.shared.module(PetModule.self) {
-                PetTabView(pet: pet, musicPlaying: model.track?.isPlaying == true, compact: model.showsCalendar)
+                PetTabView(pet: pet, musicPlaying: model.track?.isPlaying == true, compact: false)
             } else {
                 NotchNowPlayingView(model: model)
             }
@@ -405,6 +402,10 @@ struct NotchExpandedView: View {
     private var tabs: some View {
         HStack(spacing: 4) {
             tabButton(.nowPlaying, symbol: "music.note", title: L("Nhạc", "Music"))
+            tabButton(.controls, symbol: "switch.2", title: L("Điều khiển", "Controls"))
+            if model.calendar != nil {
+                tabButton(.calendar, symbol: "calendar", title: L("Lịch", "Calendar"))
+            }
             tabButton(.shelf, symbol: "tray", title: L("Kệ", "Shelf") + (model.shelf.isEmpty ? "" : " \(model.shelf.count)"))
             if hasPetTab {
                 tabButton(.pet, symbol: "pawprint.fill", title: ModuleManager.shared.module(PetModule.self)?.displayName ?? L("Thú cưng", "Pet"))

@@ -264,60 +264,7 @@ final class NotchModule: ZModule {
     /// Module khác (thú cưng) đổi thứ hiện lúc thu gọn.
     func refreshCollapsed() {
         if tab == .pet && ModuleManager.shared.module(PetModule.self) == nil { tab = .nowPlaying }
-        if !open { updateLayout() }
-    }
-
-    var collapsedSize: CGSize {
-        if alert != nil { return alertSize }
-        let e = collapsedExtents
-        return CGSize(width: notchWidth + e.left + e.right, height: notchHeight)
-    }
-
-    var collapsedOffset: CGFloat {
-        if alert != nil { return 0 }
-        let e = collapsedExtents
-        return (e.right - e.left) / 2
-    }
-
-    /// Thẻ nhắc thả xuống: rộng hơn notch một chút, cao thêm một hàng.
-    var alertSize: CGSize { CGSize(width: max(notchWidth + 190, 380), height: notchHeight + 62) }
-
-    /// Vùng SwiftUI vẽ: đối xứng quanh notch, đủ chứa mọi trạng thái.
-    private var canvasSize: CGSize {
-        let side = max((expandedSize.width - notchWidth) / 2, leftWingWidth, levelWingWidth + 40, (alertSize.width - notchWidth) / 2)
-        return CGSize(width: notchWidth + 2 * side, height: max(expandedSize.height, notchHeight))
-    }
-
-    /// Khoảng ngang của hình so với tâm notch.
-    private struct Span: Equatable {
-        var minX: CGFloat
-        var maxX: CGFloat
-        var height: CGFloat
-
-        init(size: CGSize, offset: CGFloat) {
-            minX = offset - size.width / 2
-            maxX = offset + size.width / 2
-            height = size.height
-        }
-
-        func union(_ o: Span) -> Span {
-            var u = self
-            u.minX = min(minX, o.minX)
-            u.maxX = max(maxX, o.maxX)
-            u.height = max(height, o.height)
-            return u
-        }
-    }
-
-    var expandedSize: CGSize {
-        // Chat TeamLink: cột người, khung tin, ô nhập. Không có cột lịch.
-        if showsTeam { return CGSize(width: max(680, notchWidth + 460), height: notchHeight + 262 + claudeExtraHeight) }
-        let height = notchHeight + 150 + claudeExtraHeight
-        // Có cột lịch bên phải: rộng hơn, hàng trên cũng đủ chỗ cho "5h ·· 7d ··".
-        if showsCalendar { return CGSize(width: max(720, notchWidth + 500), height: height) }
-        // Hàng trên bên phải có thêm "5h ·· 7d ··" thì nới rộng cho đủ chỗ.
-        let extra: CGFloat = showsClaudeUsage ? 100 : 0
-        return CGSize(width: max(540 + extra, notchWidth + 300 + extra), height: height)
+        relayout(open: false)
     }
 
     /// Claude hỏi lại (câu hỏi dài, nhiều lựa chọn) hay xin duyệt kế hoạch: notch cao thêm cho đủ chữ.
@@ -329,7 +276,22 @@ final class NotchModule: ZModule {
 
     /// Thẻ Claude đổi: notch đang mở thì đổi kích thước theo.
     func refreshExpanded() {
-        if open { updateLayout() }
+        relayout(open: true)
+    }
+
+    /// Tab Điều khiển đang chờ hộp hỏi quyền của macOS (giữa màn hình): không thu notch tới khi có trả lời.
+    var holdsOpen: Bool {
+        (tab == .controls && controls.wifiPage?.awaitingPermission == true) || calendar?.awaitingPermission == true
+    }
+
+    /// Module Lịch tắt: rời tab Lịch.
+    func calendarStopped() {
+        if tab == .calendar { tab = .nowPlaying }
+    }
+
+    /// Thôi giữ: notch đang mở thu lại sau `seconds` giây nếu chuột không ở trên đó.
+    func releaseHold(after seconds: Double) {
+        for s in surfaces where s.open { s.scheduleCollapse(after: seconds) }
     }
 
     var team: TeamModule? { ModuleManager.shared.module(TeamModule.self) }

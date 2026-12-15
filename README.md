@@ -152,15 +152,17 @@ Có gì mới ở từng bản: [CHANGELOG.md](CHANGELOG.md).
 
 Mặc định hạn mức Claude được đọc từ file Claude Code tự lưu trên máy (`~/.claude.json`), không gọi mạng, không đọc
 Keychain. Claude Code chỉ làm mới số này khi bạn xem mức dùng, nên số cũ hơn 30 phút hiện mờ trên notch.
-Lịch đọc từ app Lịch của macOS qua EventKit, chỉ đọc, không gửi đi đâu. Google Calendar: thêm tài khoản Google trong
+Lịch và Lời nhắc đọc từ app của macOS qua EventKit, chỉ ghi khi bạn thêm bằng ô Thêm nhanh hay đánh dấu xong, không gửi đi đâu. Google Calendar: thêm tài khoản Google trong
 Cài đặt hệ thống → Tài khoản internet (Cài đặt → Lịch có nút mở thẳng), macOS tự đồng bộ, zMac không đăng nhập hay gọi
 mạng riêng. Chọn lịch nào hiện trong Cài đặt → Lịch.
 
 | Quyền | Dùng cho | Bắt buộc |
 |---|---|---|
 | Trợ năng | Chuyển và chia cửa sổ, dán từ clipboard, nút phát nhạc, phím âm lượng và độ sáng trên notch | Có, cho các tính năng đó |
-| Lịch | Tuần này và cuộc họp sắp tới trong notch (chỉ đọc) | Chỉ khi bạn bấm Cho phép |
-| Bluetooth | Pin AirPods, Beats, tai nghe Bluetooth đã ghép đôi (chỉ đọc, không quét) | Chỉ khi bạn bấm Cho phép trong Pin thiết bị |
+| Lịch | Tuần này và cuộc họp sắp tới trong notch; thêm sự kiện khi bạn gõ vào ô Thêm nhanh | Chỉ khi bạn bấm Cho phép |
+| Lời nhắc | Lời nhắc trong ngày ở tab Lịch; thêm lời nhắc từ ô Thêm nhanh, đánh dấu xong khi bạn bấm | Chỉ khi bạn thêm lời nhắc lần đầu |
+| Bluetooth | Pin AirPods, Beats, tai nghe Bluetooth đã ghép đôi; bật tắt Bluetooth, kết nối / ngắt thiết bị đã ghép đôi khi bạn bấm trong tab Điều khiển (không quét thiết bị mới) | Chỉ khi bạn bấm Cho phép trong Pin thiết bị hoặc tab Điều khiển |
+| Vị trí | Tên các mạng Wi-Fi trong danh sách Wi-Fi của tab Điều khiển (macOS giấu tên mạng với app không có quyền này). zMac không đọc vị trí | Chỉ khi bạn bấm Cho phép trong danh sách Wi-Fi |
 | Tự động hoá (Spotify, Nhạc) | Đọc bài đang phát và gửi lệnh phát / chuyển bài khi macOS còn giữ trình phát khác (ví dụ tab trình duyệt đã dừng) | Không. Từ chối thì notch chờ Spotify / Nhạc tự báo khi đổi bài |
 | Ghi âm thanh hệ thống | Âm lượng từng app (macOS hỏi lần đầu bạn chỉnh) | Chỉ khi dùng |
 | Ghi màn hình | Ảnh xem trước trong `⌥⇥` | Không |

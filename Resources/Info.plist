@@ -33,11 +33,19 @@
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>zMac đọc pin AirPods, Beats và tai nghe Bluetooth đã ghép đôi để hiện trên notch. Khi bạn bấm trong tab Điều khiển, zMac bật tắt Bluetooth hoặc kết nối, ngắt thiết bị đã ghép đôi. Không quét tìm thiết bị mới. (zMac reads the battery of paired AirPods, Beats and Bluetooth headphones to show it on the notch. When you click in the Controls tab, it turns Bluetooth on or off, or connects and disconnects paired devices. It never scans for new devices.)</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>zMac hiện tuần này và cuộc họp sắp tới trong notch. Chỉ đọc, không ghi và không gửi lịch đi đâu. (zMac shows this week and your next meeting in the notch. It only reads, and never writes or sends your calendar anywhere.)</string>
+	<string>zMac hiện tuần này và cuộc họp sắp tới trong notch, và chỉ thêm sự kiện khi bạn gõ vào ô Thêm nhanh. Không gửi lịch đi đâu. (zMac shows this week and your next meeting in the notch, and only adds an event when you type one into Quick add. Your calendar never leaves your Mac.)</string>
 	<key>NSCalendarsUsageDescription</key>
-	<string>zMac hiện tuần này và cuộc họp sắp tới trong notch. Chỉ đọc, không ghi và không gửi lịch đi đâu. (zMac shows this week and your next meeting in the notch. It only reads, and never writes or sends your calendar anywhere.)</string>
+	<string>zMac hiện tuần này và cuộc họp sắp tới trong notch, và chỉ thêm sự kiện khi bạn gõ vào ô Thêm nhanh. Không gửi lịch đi đâu. (zMac shows this week and your next meeting in the notch, and only adds an event when you type one into Quick add. Your calendar never leaves your Mac.)</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 KienHungPG · MIT License</string>
+	<key>NSLocationUsageDescription</key>
+	<string>macOS chỉ cho app thấy tên các mạng Wi-Fi khi có quyền Vị trí. zMac dùng quyền này để hiện danh sách Wi-Fi trong notch, không đọc và không lưu vị trí của bạn. (macOS only shows Wi-Fi network names to apps with Location access. zMac uses it to list Wi-Fi networks in the notch and never reads or stores your location.)</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>macOS chỉ cho app thấy tên các mạng Wi-Fi khi có quyền Vị trí. zMac dùng quyền này để hiện danh sách Wi-Fi trong notch, không đọc và không lưu vị trí của bạn. (macOS only shows Wi-Fi network names to apps with Location access. zMac uses it to list Wi-Fi networks in the notch and never reads or stores your location.)</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>zMac hiện lời nhắc trong ngày ở tab Lịch của notch, thêm lời nhắc khi bạn gõ vào ô Thêm nhanh và đánh dấu xong khi bạn bấm. Không gửi đi đâu. (zMac shows the day's reminders in the notch's Calendar tab, adds a reminder when you type one into Quick add, and marks it done when you click. Nothing leaves your Mac.)</string>
+	<key>NSRemindersUsageDescription</key>
+	<string>zMac hiện lời nhắc trong ngày ở tab Lịch của notch, thêm lời nhắc khi bạn gõ vào ô Thêm nhanh và đánh dấu xong khi bạn bấm. Không gửi đi đâu. (zMac shows the day's reminders in the notch's Calendar tab, adds a reminder when you type one into Quick add, and marks it done when you click. Nothing leaves your Mac.)</string>
 	<key>NSSupportsSuddenTermination</key>
 	<false/>
 </dict>
