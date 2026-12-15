@@ -35,8 +35,8 @@ Nhẹ, miễn phí, mã nguồn mở.
 | 🔋 | **Pin** | AlDente | Giới hạn sạc, sailing, chống nóng, xả về ngưỡng, sạc đầy một lần |
 | 🎧 | **Pin thiết bị** | AirBuddy | Pin chuột, bàn phím, trackpad, AirPods (trái, phải, hộp), tay cầm PS / Xbox, Logitech qua đầu thu Unifying / Bolt / Lightspeed: hiện trên notch khi kết nối, báo khi sắp hết pin |
 | 🔊 | **Âm thanh** | FineTune | Âm lượng và loa riêng từng app, đổi thiết bị vào ra |
-| 🎵 | **Notch** | NotchNook | Nhạc đang phát với ảnh bìa (mọi trình phát, kể cả trình duyệt), lời bài hát, kệ file; âm lượng và độ sáng thay HUD macOS; báo pin khi cắm sạc, cảnh báo pin yếu |
-| 📅 | **Lịch** | Itsycal | Tuần này ngay trong notch, chấm ngày có sự kiện, cuộc họp sắp tới kèm nút vào Meet / Zoom / Teams |
+| 🎵 | **Notch** | NotchNook | Nhạc đang phát với ảnh bìa (mọi trình phát, kể cả trình duyệt) và lời bài hát; tab Điều khiển (âm lượng, độ sáng, Wi-Fi, Bluetooth, micro, Night Shift, chế độ tối); Hẹn giờ và Pomodoro; tab Hệ thống (CPU, RAM, GPU, đĩa, mạng, app tốn nhất); kệ file; âm lượng và độ sáng thay HUD macOS; báo pin khi cắm sạc, cảnh báo pin yếu |
+| 📅 | **Lịch** | Itsycal | Tab Lịch trên notch: cả tháng, sự kiện và lời nhắc trong ngày, thêm nhanh bằng câu như "họp 15:30 mai", nút vào Meet / Zoom / Teams |
 | 💬 | **TeamLink** | | Nhắn tin, gõ cửa, gửi file tới notch của đồng đội; mã hoá đầu cuối, qua server relay bạn tự dựng trên Cloudflare |
 | ✳️ | **Claude Code** | | Claude xin quyền thì notch mở ra để Cho phép / Từ chối; Claude hỏi lại hay xin duyệt kế hoạch thì chọn ngay trên notch; hạn mức 5 giờ / 7 ngày |
 | 🐾 | **Thú cưng** | | Mèo, cún, slime hay gà con pixel sống ở notch: cho ăn, vuốt ve, chơi để lên cấp |
@@ -48,11 +48,14 @@ Tính năng nào không dùng thì tắt: module tắt không được tạo ra 
 
 <p align="center"><img src="docs/images/notch-collapsed.png" width="560" alt="Notch thu gọn: ảnh bìa và sóng nhạc bên trái, thú cưng bên phải"></p>
 
-Lúc thu gọn, notch hiện bài đang phát ở bên trái và thú cưng ở bên phải. Rê chuột (hoặc bấm) để mở: bên trái là
-nhạc, kệ file hoặc thú cưng, bên phải là lịch tuần này. Khoá máy khi đang nghe nhạc thì ngay dưới đồng hồ có thể hiện
-một widget gọn hoặc trình phát đầy đủ kèm lời (Cài đặt → Notch → Trên màn hình khoá, tắt sẵn).
+Lúc thu gọn, notch hiện bài đang phát ở bên trái và thú cưng (hoặc vòng hẹn giờ) ở bên phải. Rê chuột (hoặc bấm)
+để mở. Các tab: Nhạc, Điều khiển, Lịch, Kệ file, Hẹn giờ, Hệ thống, Thú cưng, TeamLink; tab nào cũng cùng một cỡ nên
+chuyển tab notch không co giãn. Tab Nhạc có ảnh bìa, nút điều khiển kèm âm lượng, thanh thời gian lượn sóng; bật lời
+bài hát một lần thì dòng đang hát hiện ngay bên dưới, không có lời thì báo không tìm thấy (lấy từ
+<a href="https://lrclib.net">lrclib.net</a>, chỉ khi mở notch ở tab Nhạc). Khoá máy khi đang nghe nhạc thì ngay dưới
+đồng hồ có thể hiện một widget gọn hoặc trình phát đầy đủ kèm lời (Cài đặt → Notch → Trên màn hình khoá, tắt sẵn).
 
-<p align="center"><img src="docs/images/notch-open.png" width="760" alt="Notch mở: trình phát bên trái, lịch tuần này bên phải"></p>
+<p align="center"><img src="docs/images/notch-open.png" width="760" alt="Notch mở ở tab Nhạc: ảnh bìa, nút điều khiển, thanh thời gian lượn sóng, lời bài hát bên dưới"></p>
 
 <table>
 <tr>
@@ -62,34 +65,54 @@ một widget gọn hoặc trình phát đầy đủ kèm lời (Cài đặt → 
 Trả lời trong terminal cũng được, thẻ tự biến mất. Bấm Kết nối trong Cài đặt là xong.
 </td>
 <td width="50%" valign="top">
-<img src="docs/images/notch-lyrics.png" alt="Lời bài hát chạy theo nhạc trên notch"><br>
-<b>Lời bài hát.</b> Bật một lần là bài nào có lời thì lời hiện ngay dưới trình phát, chạy theo nhạc; không có thì báo
-không tìm thấy. Lấy từ <a href="https://lrclib.net">lrclib.net</a>, chỉ khi mở notch ở tab Nhạc.
+<img src="docs/images/notch-controls.png" alt="Tab Điều khiển trên notch"><br>
+<b>Điều khiển.</b> Âm lượng và chọn loa, độ sáng màn đang xem, pin; bật tắt Wi-Fi, Bluetooth, micro, Night Shift,
+chế độ tối. Dấu › mở danh sách mạng Wi-Fi (gõ mật khẩu ngay trong notch) và thiết bị Bluetooth.
 </td>
 </tr>
 <tr>
+<td width="50%" valign="top">
+<img src="docs/images/notch-calendar.png" alt="Tab Lịch trên notch"><br>
+<b>Lịch.</b> Cả tháng, sự kiện và lời nhắc trong ngày (bấm vòng tròn là xong). Gõ "gọi mẹ 6h chiều" hay "họp thứ 5
+tuần sau", có dấu hay không dấu, là thêm vào Lịch hoặc Lời nhắc.
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/notch-activity.png" alt="Tab Hệ thống trên notch"><br>
+<b>Hệ thống.</b> CPU kèm nhiệt độ chip, RAM, GPU, đĩa, mạng với đồ thị 60 giây; app tốn nhất theo CPU hay bộ nhớ,
+bấm X để thoát. Chỉ lấy số khi tab đang mở.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/notch-pomodoro.png" alt="Pomodoro trên notch"><br>
+<b>Hẹn giờ, Pomodoro.</b> Chọn số phút hoặc bấm mốc có sẵn. Pomodoro: 4 phiên tập trung xen nghỉ, notch báo và
+phát chuông mỗi lần đổi pha, đếm phiên trong ngày.
+</td>
 <td width="50%" valign="top">
 <img src="docs/images/notch-pet.png" alt="Tab thú cưng trên notch"><br>
 <b>Thú cưng.</b> Bốn loài pixel do zMac tự vẽ. No và Vui giảm dần theo giờ thật; chơi với nó để lên cấp.
 Hoạt hình chạy bằng Core Animation nên không tốn CPU.
 </td>
+</tr>
+<tr>
 <td width="50%" valign="top">
 <img src="docs/images/clipboard.png" alt="Lịch sử clipboard" width="300"><br>
 <b>Lịch sử clipboard.</b> <code>⌘⇧C</code>, gõ để tìm, <code>⌘1</code> đến <code>⌘9</code> để dán ngay.
 Ghim những gì hay dùng; mật khẩu từ trình quản lý mật khẩu không bao giờ được lưu.
 </td>
-</tr>
-<tr>
 <td width="50%" valign="top">
 <img src="docs/images/notch-volume.png" alt="Âm lượng hiện trên hai cánh notch"><br>
 <b>Âm lượng, độ sáng.</b> Phím âm lượng và độ sáng hiện mức trên hai cánh notch thay cho HUD của macOS.
 Phím độ sáng chỉnh màn đang có con trỏ, kể cả màn ngoài và TV (làm tối bằng phần mềm).
 </td>
+</tr>
+<tr>
 <td width="50%" valign="top">
 <img src="docs/images/notch-lowbattery.png" alt="Thẻ cảnh báo pin yếu thả xuống từ notch"><br>
 <b>Pin yếu.</b> Còn 20%, 10% và 5% thì notch thả xuống một thẻ nhắc; cắm sạc là thẻ tự đóng.
 Mốc đầu tiên chọn được trong Cài đặt.
 </td>
+<td width="50%" valign="top"></td>
 </tr>
 </table>
 
@@ -115,7 +138,8 @@ AltTab giữ sẵn ảnh chụp cửa sổ, Maccy giữ lịch sử của bạn.
 - Một tiến trình thay cho bảy, dùng chung runtime Swift, AppKit, SwiftUI.
 - Chạy theo sự kiện của hệ thống (IOKit, CoreAudio, NSWorkspace, EventKit, kqueue), không timer lặp.
   Phím tắt đăng ký với hệ thống nên phím bạn gõ không đi qua zMac. Ngoại lệ duy nhất là một event tap chỉ nhận
-  phím âm lượng và độ sáng, để hiện chúng trên notch.
+  phím âm lượng và độ sáng, để hiện chúng trên notch. Tab Hệ thống là chỗ lấy số định kỳ (mỗi giây, khoảng 6 ms),
+  và chỉ trong lúc tab đang mở.
 - Module tắt thì không tồn tại; module không hợp máy tự ẩn (Mac không pin thì không có khoá sạc).
 - Hoạt hình trên notch giao cho Core Animation, WindowServer tự chạy, app không vẽ lại từng khung hình.
 - Cửa sổ, bảng, popover huỷ view khi đóng. Build riêng cho chip của máy, strip ký hiệu.
