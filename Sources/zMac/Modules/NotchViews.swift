@@ -435,17 +435,16 @@ struct NotchExpandedView: View {
     }
 
     private var hasPetTab: Bool { ModuleManager.shared.module(PetModule.self) != nil }
-    private var tabCount: Int { 2 + (hasPetTab ? 1 : 0) + (model.team != nil ? 1 : 0) }
 
-    /// Từ ba tab trở lên thì tab không chọn chỉ còn icon, để hàng trên không chật.
+    /// Tab chỉ có icon (tên hiện khi rê chuột), tab đang chọn có nền sáng: hàng trên ngắn lại, notch bớt rộng (bề
+    /// rộng mỗi bên camera theo bên dài hơn, xem `NotchSurface.headerSide`).
     private func tabButton(_ tab: NotchModule.Tab, symbol: String, title: String, badge: Int = 0) -> some View {
         let selected = model.tab == tab
-        let compact = tabCount >= 3 && !selected
         return Button { withAnimation(.easeInOut(duration: 0.2)) { model.tab = tab } } label: {
             Label(title, systemImage: symbol)
-                .labelStyle(TabLabelStyle(iconOnly: compact))
+                .labelStyle(TabLabelStyle(iconOnly: true))
                 .font(.system(size: 11, weight: .semibold))
-                .padding(.horizontal, 8)
+                .padding(.horizontal, 5)
                 .padding(.vertical, 4)
                 .background(Capsule().fill(.white.opacity(selected ? 0.16 : 0)))
                 .foregroundStyle(.white.opacity(selected ? 1 : 0.55))
