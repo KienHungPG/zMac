@@ -180,6 +180,12 @@ final class BatteryModule: ZModule {
         }
     }
 
+    /// "giới hạn 80%" khi đang giới hạn sạc (tab Điều khiển trên notch).
+    var limitText: String? {
+        guard helperState == .running, policy.enabled else { return nil }
+        return L("giới hạn \(policy.limit)%", "limit \(policy.limit)%")
+    }
+
     var powerText: String {
         guard let b = snapshot else { return "" }
         if !b.externalConnected { return L("Đang dùng pin", "On battery") }

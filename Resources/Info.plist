@@ -31,7 +31,7 @@
 	<key>NSAudioCaptureUsageDescription</key>
 	<string>zMac cần quyền này để chỉnh âm lượng riêng từng app. Âm thanh chỉ đi qua bộ nhớ, không ghi lại và không lưu. (zMac needs this to change per-app volume. Audio only passes through memory and is never recorded or saved.)</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>zMac đọc pin AirPods, Beats và tai nghe Bluetooth đã ghép đôi để hiện trên notch. Không quét hay kết nối thiết bị nào. (zMac reads the battery of paired AirPods, Beats and Bluetooth headphones to show it on the notch. It never scans for or connects to anything.)</string>
+	<string>zMac đọc pin AirPods, Beats và tai nghe Bluetooth đã ghép đôi để hiện trên notch. Khi bạn bấm trong tab Điều khiển, zMac bật tắt Bluetooth hoặc kết nối, ngắt thiết bị đã ghép đôi. Không quét tìm thiết bị mới. (zMac reads the battery of paired AirPods, Beats and Bluetooth headphones to show it on the notch. When you click in the Controls tab, it turns Bluetooth on or off, or connects and disconnects paired devices. It never scans for new devices.)</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>zMac hiện tuần này và cuộc họp sắp tới trong notch. Chỉ đọc, không ghi và không gửi lịch đi đâu. (zMac shows this week and your next meeting in the notch. It only reads, and never writes or sends your calendar anywhere.)</string>
 	<key>NSCalendarsUsageDescription</key>

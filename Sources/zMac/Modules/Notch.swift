@@ -345,10 +345,16 @@ final class NotchModule: ZModule {
         return c.usage?.hasLimits == true
     }
 
-    /// Vị trí notch: màn có notch thật, hoặc notch giả ở giữa mép trên màn chính (nếu bật).
-    private static func geometry(fake: Bool) -> (midX: CGFloat, top: CGFloat, width: CGFloat, height: CGFloat)? {
-        if let s = Hardware.notchScreen, let l = s.auxiliaryTopLeftArea, let r = s.auxiliaryTopRightArea, r.minX > l.maxX {
-            return ((l.maxX + r.minX) / 2, s.frame.maxY, r.minX - l.maxX, s.safeAreaInsets.top)
+    /// Giá trị `notch.screen` cho "mọi màn hình".
+    static let allScreens = "all"
+
+    /// Vị trí trên các màn: mọi màn; màn người dùng chọn (nếu còn cắm); hoặc tự động: màn có notch thật, không có thì
+    /// giữa mép trên màn chính (nếu bật notch giả).
+    private func placements() -> [NotchPlacement] {
+        let screens = NSScreen.screens
+        if screenID == Self.allScreens { return screens.compactMap { place(on: $0, virtual: true) } }
+        if !screenID.isEmpty, let s = screens.first(where: { $0.uuidString == screenID }), let p = place(on: s, virtual: true) {
+            return [p]
         }
         if let s = Hardware.notchScreen, let p = place(on: s, virtual: false) { return [p] }
         guard showOnNonNotch, let s = screens.first, let p = place(on: s, virtual: true) else { return [] }
@@ -402,28 +408,15 @@ final class NotchModule: ZModule {
         for s in surfaces where s.open == open { s.updateLayout() }
     }
 
-    private func scheduleCollapse(after delay: Double = 0.3) {
-        collapseWork?.cancel()
-        let w = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.collapseIfIdle() } }
-        collapseWork = w
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: w)
+    /// Notch trên màn đang có con trỏ chuột; không có thì màn có notch thật, rồi màn đầu tiên.
+    var primarySurface: NotchSurface? {
+        let p = NSEvent.mouseLocation
+        return surfaces.first { NSMouseInRect(p, $0.screenFrame, false) } ?? surfaces.first { $0.onHardwareNotch } ?? surfaces.first
     }
 
-    private func collapseIfIdle() {
-        guard open, let panel, !claudeAttention else { return }
-        // Đang gõ trong khung chat: giữ mở tới khi bấm ra ngoài hoặc Esc.
-        if panel.isKeyWindow { return }
-        // Đang giữ chuột (kéo file ra / vào): chờ thả xong. Chỉ chạy khi đang mở, không phải lúc rảnh.
-        if NSEvent.pressedMouseButtons & 1 != 0 || dropTargeted {
-            scheduleCollapse(after: 0.3)
-            return
-        }
-        // Chuột vẫn trong panel (vd vừa thả file): chờ mouseExited.
-        if panel.frame.contains(NSEvent.mouseLocation) {
-            host?.refreshTracking()
-            return
-        }
-        setOpen(false)
+    /// Module khác mở / thu notch (TeamLink, Claude): mở ở màn đang có chuột, thu thì thu hết.
+    func setOpen(_ value: Bool) {
+        if value { primarySurface?.openFromElsewhere() } else { surfaces.forEach { $0.setOpen(false) } }
     }
 
     /// Một notch vừa mở: làm mới những thứ chỉ hiện khi mở.
@@ -462,29 +455,7 @@ final class NotchModule: ZModule {
     func openTeam() {
         guard let s = primarySurface, team != nil else { return }
         tab = .team
-        expandWork?.cancel()
-        setOpen(true)
-        if let panel, !panel.frame.contains(NSEvent.mouseLocation) { scheduleCollapse(after: 6) }
-    }
-
-    /// Bấm ra ngoài (app khác nhận bàn phím): thu notch nếu chuột không còn trên đó.
-    private func keyResigned() {
-        guard open, let panel, !panel.frame.contains(NSEvent.mouseLocation) else { return }
-        scheduleCollapse(after: 0.2)
-    }
-
-    /// Esc trong ô nhập: trả bàn phím cho app đang dùng, chuột ở ngoài thì thu notch.
-    func dismissTeamKeyboard() {
-        releaseKey()
-        guard open, let panel, !panel.frame.contains(NSEvent.mouseLocation) else { return }
-        setOpen(false)
-    }
-
-    /// Trả bàn phím về app đang dùng. Panel không kích hoạt app nên chỉ cần rời khỏi màn hình một nhịp.
-    private func releaseKey() {
-        guard let panel, panel.isKeyWindow else { return }
-        panel.orderOut(nil)
-        panel.orderFrontRegardless()
+        s.openFromElsewhere(collapseAfter: 6)
     }
 
     // MARK: Claude Code
@@ -1020,6 +991,20 @@ final class NotchHostingView: NSHostingView<NotchRootView> {
     override func mouseDown(with event: NSEvent) {
         onMouseDown?()
         super.mouseDown(with: event)
+    }
+
+    override func scrollWheel(with event: NSEvent) {
+        let fromTop = (window?.frame.height ?? 0) - event.locationInWindow.y
+        if onScroll?(event, fromTop) == true { return }
+        super.scrollWheel(with: event)
+    }
+
+    override func otherMouseDown(with event: NSEvent) {
+        if event.buttonNumber == 2 {
+            onMiddleClick?()
+            return
+        }
+        super.otherMouseDown(with: event)
     }
 
     required init(rootView: NotchRootView) {
