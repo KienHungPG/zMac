@@ -121,6 +121,64 @@ enum UIPreview {
                                                 value: "", detail: "Ra họp 5 phút không?", opensTeam: true))
                 save("notch-team-alert", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, size, to: out)
             }
+            // Tab Điều khiển và trang chọn loa (số liệu mẫu, không đọc máy thật).
+            notch.controls.previewSample()
+            notch.previewBattery(BatterySnapshot(percent: 84, isCharging: false, externalConnected: false, fullyCharged: false,
+                                                 temperature: 30, cycleCount: 120, designCapacity: 4500, maxCapacity: 4400,
+                                                 adapterWatts: 0, timeRemaining: 312))
+            notch.tab = .controls
+            notch.preview(open: true, track: sampleTrack, hud: nil)
+            let controlsSize = CGSize(width: notch.previewSurface.expandedSize.width + 160, height: notch.previewSurface.expandedSize.height + 40)
+            save("notch-controls", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, controlsSize, to: out)
+            notch.controls.go(.outputs)
+            save("notch-controls-outputs", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, controlsSize, to: out)
+            notch.controls.go(.wifi)
+            save("notch-controls-wifi", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, controlsSize, to: out)
+            notch.controls.wifiPage?.previewPassword()
+            save("notch-controls-wifi-password", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, controlsSize, to: out)
+            notch.controls.go(.bluetooth)
+            save("notch-controls-bluetooth", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, controlsSize, to: out)
+            notch.controls.go(.main)
+            // Bề rộng hẹp nhất (680, không có chip pin thiết bị): tab chật nhất vẫn phải vừa.
+            if let dev = manager.module(DevicesModule.self) {
+                let shown = dev.showInNotch
+                dev.showInNotch = false
+                notch.preview(open: true, track: sampleTrack, hud: nil)
+                let narrow = CGSize(width: notch.previewSurface.expandedSize.width + 160, height: notch.previewSurface.expandedSize.height + 40)
+                save("notch-controls-narrow", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, narrow, to: out)
+                dev.showInNotch = shown
+                notch.preview(open: true, track: sampleTrack, hud: nil)
+            }
+            // Tab Hệ thống (số liệu mẫu).
+            notch.activity.previewSample()
+            notch.tab = .activity
+            notch.preview(open: true, track: sampleTrack, hud: nil)
+            let activitySize = CGSize(width: notch.previewSurface.expandedSize.width + 160, height: notch.previewSurface.expandedSize.height + 40)
+            save("notch-activity", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, activitySize, to: out)
+            // Tab Lịch: đang gõ câu thêm nhanh; rồi dòng báo vừa xong kèm Hoàn tác.
+            if let cal = manager.module(CalendarModule.self) {
+                notch.tab = .calendar
+                notch.preview(open: true, track: sampleTrack, hud: nil)
+                let calSize = CGSize(width: notch.previewSurface.expandedSize.width + 160, height: notch.previewSurface.expandedSize.height + 40)
+                cal.quickKind = .event
+                cal.previewQuickText = "họp team 15:30 mai"
+                save("notch-calendar-typing", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, calSize, to: out)
+                cal.quickKind = .reminder
+                cal.previewQuickText = ""
+                cal.previewNote(CalendarNote(text: L("Đã xong “Gửi hợp đồng cho anh Nam”", "Done: “Send the contract to Nam”"), ok: true, undoReminder: "r0"))
+                save("notch-calendar", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, calSize, to: out)
+                if let dev = manager.module(DevicesModule.self) {
+                    let shown = dev.showInNotch
+                    dev.showInNotch = false
+                    notch.preview(open: true, track: sampleTrack, hud: nil)
+                    let narrow = CGSize(width: notch.previewSurface.expandedSize.width + 160, height: notch.previewSurface.expandedSize.height + 40)
+                    save("notch-calendar-narrow", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, narrow, to: out)
+                    dev.showInNotch = shown
+                    notch.preview(open: true, track: sampleTrack, hud: nil)
+                }
+                cal.previewNote(nil)
+            }
+            notch.previewBattery(nil)
             notch.tab = .pet
             notch.preview(open: true, track: sampleTrack, hud: nil)
             save("notch-pet", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, size, to: out)

@@ -82,8 +82,8 @@ struct NotchRootView: View {
                     .minimumScaleFactor(0.7)
             }
             .transition(.opacity)
-        } else if model.wingsBothSides && (model.showsPet || model.showsLiveActivity) {
-            // Hai bên, cân giữa: trái là nhạc (ảnh bìa, thêm sóng nhạc nếu bên phải có thú cưng), phải là thú cưng.
+        } else if model.wingsBothSides && (model.showsPet || model.showsLiveActivity || model.showsTimer) {
+            // Hai bên, cân giữa: trái là nhạc (ảnh bìa, thêm sóng nhạc nếu bên phải bận), phải là hẹn giờ / thú cưng.
             let e = model.collapsedExtents
             let h = model.notchHeight
             let rightBusy = model.showsPet || model.showsTimer
@@ -384,6 +384,11 @@ struct NotchExpandedView: View {
     @ViewBuilder private var tabContent: some View {
         switch model.tab {
         case .nowPlaying, .team: NotchNowPlayingView(model: model)
+        case .controls: NotchControlsView(model: model, controls: model.controls)
+        case .calendar:
+            if let cal = model.calendar { NotchCalendarTab(model: model, cal: cal) } else { NotchNowPlayingView(model: model) }
+        case .timer: NotchTimerView(timer: model.timer)
+        case .activity: NotchActivityView(model: model, monitor: model.activity)
         case .shelf: NotchShelfView(model: model)
         case .pet:
             if let pet = ModuleManager.shared.module(PetModule.self) {
@@ -425,6 +430,8 @@ struct NotchExpandedView: View {
                 tabButton(.calendar, symbol: "calendar", title: L("Lịch", "Calendar"))
             }
             tabButton(.shelf, symbol: "tray", title: L("Kệ", "Shelf") + (model.shelf.isEmpty ? "" : " \(model.shelf.count)"))
+            tabButton(.timer, symbol: "timer", title: L("Hẹn giờ", "Timer"))
+            tabButton(.activity, symbol: "waveform.path.ecg", title: L("Hệ thống", "Activity"))
             if hasPetTab {
                 tabButton(.pet, symbol: "pawprint.fill", title: ModuleManager.shared.module(PetModule.self)?.displayName ?? L("Thú cưng", "Pet"))
             }

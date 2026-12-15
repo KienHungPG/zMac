@@ -28,7 +28,7 @@ final class NotchModule: ZModule {
     }
     static var defaultEnabled: Bool { MainActor.assumeIsolated { Hardware.notchScreen != nil } }
 
-    enum Tab { case nowPlaying, shelf, pet, team }
+    enum Tab { case nowPlaying, controls, calendar, shelf, pet, timer, activity, team }
 
     // MARK: Cài đặt
 
@@ -72,7 +72,7 @@ final class NotchModule: ZModule {
         didSet { Pref.set("notch.lowBatteryLevel", lowBatteryLevel) }
     }
     var liveActivity = Pref.bool("notch.liveActivity", true) {
-        didSet { Pref.set("notch.liveActivity", liveActivity); if !open { updateLayout() } }
+        didSet { Pref.set("notch.liveActivity", liveActivity); relayout(open: false) }
     }
     /// Không có bài đang phát mà một app vẫn phát âm thanh (họp Meet, Zoom, video không báo "Đang phát"): hiện icon app
     /// kèm sóng lúc thu gọn. Cần module Âm thanh (nó biết app nào đang phát ra loa).
@@ -154,6 +154,18 @@ final class NotchModule: ZModule {
     private(set) var claudeAttention = false
     /// Đã nhận phím âm lượng / độ sáng (có quyền Trợ năng).
     private(set) var mediaKeysActive = false
+    /// App đang dùng micro (bundle id), do module Âm thanh báo.
+    private(set) var micApps: Set<String> = []
+    /// Có camera đang bật (app nào thì macOS không cho biết).
+    private(set) var cameraOn = false
+    /// Hẹn giờ dùng chung cho mọi màn.
+    let timer = NotchTimer()
+    /// Tab Điều khiển: chỉ đọc / nghe hệ thống khi tab đang hiện.
+    let controls = QuickControls()
+    /// Tab Hệ thống: chỉ lấy mẫu (mỗi giây) khi tab đang hiện.
+    let activity = ActivityMonitor()
+    /// Hàng trên lúc mở có chip micro / camera.
+    var showsPrivacyChip: Bool { !micApps.isEmpty || cameraOn }
 
     // MARK: Nội bộ
 
@@ -206,6 +218,13 @@ final class NotchModule: ZModule {
 
     func stop() {
         started = false
+        syncCamera()
+        timer.cancel()
+        timer.onChange = nil
+        controls.hideAll()
+        activity.hideAll()
+        timer.onFinish = nil
+        micApps = []
         lockScreen?.stop()
         lockScreen = nil
         stopMediaKeys()
@@ -216,8 +235,8 @@ final class NotchModule: ZModule {
         stopPower()
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
         screenObserver = nil
-        for w in [expandWork, collapseWork, resizeWork, hudWork, alertWork, audioActivityWork] { w?.cancel() }
-        expandWork = nil; collapseWork = nil; resizeWork = nil; hudWork = nil; alertWork = nil; audioActivityWork = nil
+        for w in [hudWork, alertWork, audioActivityWork] { w?.cancel() }
+        hudWork = nil; alertWork = nil; audioActivityWork = nil
         audioApps = [:]
         audioActivityApp = nil
         alert = nil
@@ -247,27 +266,9 @@ final class NotchModule: ZModule {
         return p
     }
     /// Hai bên: thú cưng ngồi bên phải cả khi có nhạc. Chỉ bên trái: nhường chỗ cho nhạc.
-    var showsPet: Bool { pet != nil && hud == nil && (wingsBothSides || !showsLiveActivity) }
-    var petWingWidth: CGFloat { notchHeight + 20 }
-
-    /// HUD có thanh mức (âm lượng, độ sáng): bên phải đủ chỗ cho thanh (44) và "100%" (to theo chiều cao notch).
-    var levelWingWidth: CGFloat { (notchHeight * 2 + 40).rounded() }
-
-    /// Phần phình ra hai bên notch lúc thu gọn.
-    var collapsedExtents: (left: CGFloat, right: CGFloat) {
-        if let hud {
-            if hud.usesWideWings { return wingsBothSides ? (levelWingWidth, levelWingWidth) : (levelWingWidth + 40, 0) }
-            return wingsBothSides ? (wingWidth, wingWidth) : (leftWingWidth, 0)
-        }
-        if wingsBothSides {
-            // Đối xứng quanh notch: hai cánh luôn bằng nhau.
-            guard showsLiveActivity || showsPet else { return (0, 0) }
-            let w = showsPet ? petWingWidth : wingWidth
-            return (w, w)
-        }
-        if showsLiveActivity { return (leftWingWidth, 0) }
-        return showsPet ? (petWingWidth, 0) : (0, 0)
-    }
+    var showsPet: Bool { pet != nil && hud == nil && !showsTimer && (wingsBothSides || !showsLiveActivity) }
+    /// Đang hẹn giờ: vòng đếm ngược thay chỗ thú cưng (hai bên) hoặc nhạc (chỉ bên trái).
+    var showsTimer: Bool { timer.isActive && hud == nil }
 
     /// Module khác (thú cưng) đổi thứ hiện lúc thu gọn.
     func refreshCollapsed() {
@@ -509,7 +510,9 @@ final class NotchModule: ZModule {
         }
         track = t
         updateAudioActivity(layout: false)
-        if !open && wasLive != showsLiveActivity { updateLayout() }
+        if wasLive != showsLiveActivity { relayout(open: false) }
+        // Có / hết bài khi đang hiện lời: notch đang mở cao / thấp theo.
+        if hadLyrics != showsInlineLyrics { relayout(open: true) }
         lockScreen?.update()
     }
 
@@ -623,7 +626,7 @@ final class NotchModule: ZModule {
             audioActivityWork = w
             DispatchQueue.main.asyncAfter(deadline: .now() + max(at - now, 0.1), execute: w)
         }
-        if layout && !open && wasLive != showsLiveActivity { updateLayout() }
+        if layout && wasLive != showsLiveActivity { relayout(open: false) }
     }
 
     func playPause() {
