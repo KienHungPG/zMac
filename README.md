@@ -120,15 +120,16 @@ Mốc đầu tiên chọn được trong Cài đặt.
 
 ## Nhẹ đến đâu
 
-Đo trên MacBook Air M4, macOS 26.5, bật cả 11 tính năng:
+Đo trên MacBook Air M4, macOS 26.7, bật cả 13 tính năng:
 
 | | zMac |
 |---|---|
-| Bộ nhớ (phys footprint) | **24 MB** |
+| Bộ nhớ (phys footprint) lúc mở | **20 MB** |
+| Sau vài phút rảnh | khoảng 37 MB (phần tăng chủ yếu là bộ đệm vẽ của macOS, có giới hạn) |
 | CPU khi rảnh, kể cả lúc notch đang chạy hoạt hình | **0%** |
-| Kích thước app | 3 MB (app, daemon pin, hook Claude, adapter đọc nhạc) |
+| Kích thước app | 5 MB (app, daemon pin, hook Claude, adapter đọc nhạc) |
 | Tiến trình đọc nhạc đang phát (chỉ khi bật Notch) | khoảng 6 MB, 0% CPU |
-| Liệt kê cửa sổ cho `⌥⇥` | 4,4 ms cho 11 cửa sổ từ 9 app |
+| Liệt kê cửa sổ cho `⌥⇥` | 1,1 ms cho 9 cửa sổ từ 6 app |
 
 Để so sánh, cùng máy, cùng lúc: AltTab dùng 307 MB, Maccy 295 MB, NotchNook 50 MB. So như vậy chưa hoàn toàn ngang nhau:
 AltTab giữ sẵn ảnh chụp cửa sổ, Maccy giữ lịch sử của bạn.
