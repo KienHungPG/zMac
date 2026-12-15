@@ -172,7 +172,40 @@ enum UIPreview {
             notch.preview(open: false, track: nil, hud: nil,
                           alert: NotchAlert(symbol: "computermouse", tint: Color(hex: 0xFF5F57), title: "MX Master 3S",
                                             value: "9%", detail: L("Sắp hết pin, sạc ngay nhé.", "Almost out of battery, charge it now.")))
-            save("notch-device-low", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch) }, size, to: out)
+            save("notch-device-low", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, size, to: out)
+
+            // Notch MacBook Air M4 (209 × 38) trên menu bar sáng: micro (HUD tên app), hẹn giờ lúc thu gọn và tab Hẹn
+            // giờ lúc mở (kèm chấm micro / camera).
+            func macShot(_ file: String, open: Bool = false, live: Bool = true, hud: NotchHUD? = nil) {
+                notch.preview(open: open, track: live ? sampleTrack : nil, hud: hud, notch: CGSize(width: 209, height: 38))
+                let s = CGSize(width: notch.previewSurface.expandedSize.width + 160, height: notch.previewSurface.expandedSize.height + 40)
+                save("notch-mac-\(file)", ZStack(alignment: .top) {
+                    MenuBarBackdrop(height: 39); NotchRootView(model: notch.previewSurface)
+                }, s, to: out)
+            }
+            macShot("live")
+            macShot("open", open: true)
+            macShot("mic", live: false, hud: NotchHUD(symbol: "mic.fill", text: L("Zoom dùng micro", "Zoom is using the mic"),
+                                                      color: ZTheme.orange.light, wide: true))
+            notch.timer.start(minutes: 25)
+            macShot("timer")
+            notch.tab = .timer
+            notch.previewPrivacy(mic: ["com.apple.Music"], camera: true)
+            macShot("timer-open", open: true)
+            notch.previewPrivacy(mic: [], camera: false)
+            notch.timer.cancel()
+            // Tab Hẹn giờ lúc chưa hẹn: vòng chọn số phút, các mốc, nút bắt đầu; rồi Pomodoro chưa chạy và đang chạy.
+            notch.timer.mode = .timer
+            macShot("timer-idle", open: true)
+            notch.timer.mode = .pomodoro
+            macShot("pomodoro-idle", open: true)
+            notch.timer.startPomodoro()
+            notch.timer.skipPhase()
+            notch.timer.skipPhase()   // phiên 2
+            macShot("pomodoro-open", open: true)
+            notch.timer.cancel()
+            notch.timer.mode = .timer
+            notch.tab = .nowPlaying
             notch.preview(open: false, track: nil, hud: nil)
         }
 

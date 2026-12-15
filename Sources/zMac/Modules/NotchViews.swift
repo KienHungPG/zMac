@@ -86,6 +86,7 @@ struct NotchRootView: View {
             // Hai bên, cân giữa: trái là nhạc (ảnh bìa, thêm sóng nhạc nếu bên phải có thú cưng), phải là thú cưng.
             let e = model.collapsedExtents
             let h = model.notchHeight
+            let rightBusy = model.showsPet || model.showsTimer
             HStack(spacing: 0) {
                 HStack(spacing: 6) {
                     if model.showsLiveActivity, let track = model.liveTrack {
@@ -97,7 +98,9 @@ struct NotchRootView: View {
                 .frame(width: e.left, height: h)
                 Color.clear.frame(width: model.notchWidth)
                 Group {
-                    if model.showsPet, let pet = model.pet {
+                    if model.showsTimer {
+                        TimerWing(timer: model.timer, height: h).padding(.trailing, 8)
+                    } else if model.showsPet, let pet = model.pet {
                         // Chừa góc bo của notch bên phải.
                         PetWingView(pet: pet, height: h, musicPlaying: model.track?.isPlaying == true).padding(.trailing, 8)
                     } else if let track = model.liveTrack {
@@ -105,6 +108,15 @@ struct NotchRootView: View {
                     }
                 }
                 .frame(width: e.right, height: h)
+            }
+            .transition(.opacity)
+        } else if model.showsTimer {
+            // Chỉ bên trái: hẹn giờ nằm cạnh notch, thay chỗ nhạc.
+            HStack(spacing: 0) {
+                TimerWing(timer: model.timer, height: model.notchHeight)
+                    .padding(.leading, 8)
+                    .frame(width: model.timerWingWidth, height: model.notchHeight)
+                Color.clear.frame(width: model.notchWidth)
             }
             .transition(.opacity)
         } else if model.showsPet, let pet = model.pet {

@@ -199,6 +199,9 @@ final class NotchModule: ZModule {
         if mediaKeysHUD { startMediaKeys(prompt: false) }
         started = true
         syncLockScreen()
+        timer.onChange = { [weak self] in self?.relayout(open: false) }
+        timer.onFinish = { [weak self] f in self?.timerFinished(f) }
+        syncCamera()
     }
 
     func stop() {
@@ -523,6 +526,79 @@ final class NotchModule: ZModule {
             lockScreen = p
         }
         lockScreen?.update()
+    }
+
+    // MARK: Micro, camera
+
+    /// Module Âm thanh báo tập app đang thu micro. App mới bắt đầu dùng thì hiện tên app vài giây (cánh notch, màu cam).
+    func micAppsChanged(_ apps: Set<String>) {
+        let started = apps.subtracting(micApps)
+        let hadChip = showsPrivacyChip
+        micApps = apps
+        if hadChip != showsPrivacyChip { relayout(open: true) }
+        guard privacyAlert, let first = started.sorted().first else { return }
+        let name = NotchIcons.name(for: first) ?? first
+        showHUD(NotchHUD(symbol: "mic.fill", text: L("\(name) dùng micro", "\(name) is using the mic"),
+                         color: ZTheme.orange.light, wide: true), seconds: 3)
+    }
+
+    /// Theo dõi camera chỉ khi bật tuỳ chọn và module đang chạy.
+    private func syncCamera() {
+        guard started, privacyAlert else {
+            camera?.stop()
+            camera = nil
+            cameraOn = false
+            return
+        }
+        guard camera == nil else { return }
+        let c = CameraWatcher()
+        c.onChange = { [weak self] on in self?.cameraChanged(on) }
+        c.start()   // lần đọc đầu chạy ở đây, lúc `camera` còn nil: chỉ ghi trạng thái, không báo
+        camera = c
+    }
+
+    private func cameraChanged(_ on: Bool) {
+        let was = cameraOn
+        let hadChip = showsPrivacyChip
+        cameraOn = on
+        if hadChip != showsPrivacyChip { relayout(open: true) }
+        // Lần đọc đầu lúc mở app (camera đã bật sẵn) không báo.
+        guard on, !was, camera != nil, started else { return }
+        showHUD(NotchHUD(symbol: "video.fill", text: L("Camera đang bật", "Camera is on"), color: ZTheme.green.light, wide: true),
+                seconds: 3)
+    }
+
+    // MARK: Hẹn giờ
+
+    private func timerFinished(_ f: NotchTimer.Finish) {
+        ModuleManager.shared.module(PetModule.self)?.poke()
+        NSSound(named: "Glass")?.play()
+        let n = Pomodoro.sessionsPerSet
+        switch f {
+        case .timer(let total):
+            showAlert(NotchAlert(symbol: "timer", tint: ZTheme.orange.light, title: L("Hết giờ", "Time's up"),
+                                 value: TimerMath.duration(total),
+                                 detail: L("Hẹn giờ trên notch đã xong.", "Your notch timer is done.")), seconds: 12)
+        case .phase(.focus(let k), let next?):
+            let mins = Pomodoro.minutes(next, focus: timer.focusMinutes, shortBreak: timer.breakMinutes)
+            showAlert(NotchAlert(symbol: "cup.and.saucer.fill", tint: ZTheme.green.light,
+                                 title: next == .longBreak ? L("Nghỉ dài \(mins) phút", "\(mins) min long break")
+                                                           : L("Nghỉ \(mins) phút", "\(mins) min break"),
+                                 value: "\(k)/\(n)",
+                                 detail: L("Xong phiên tập trung. Đứng dậy, uống nước, nhìn ra xa.",
+                                           "Focus session done. Stand up, drink some water, look away from the screen.")), seconds: 10)
+        case .phase(_, .focus(let k)?):
+            showAlert(NotchAlert(symbol: "timer", tint: ZTheme.orange.light, title: L("Tập trung", "Focus"),
+                                 value: "\(k)/\(n)",
+                                 detail: L("Hết giờ nghỉ, phiên \(k) bắt đầu (\(timer.focusMinutes) phút).",
+                                           "Break's over, session \(k) starts (\(timer.focusMinutes) min).")), seconds: 10)
+        case .phase(_, _):
+            showAlert(NotchAlert(symbol: "checkmark.seal.fill", tint: ZTheme.green.light,
+                                 title: L("Xong một vòng Pomodoro", "Pomodoro set done"),
+                                 value: "\(timer.todaySessions)",
+                                 detail: L("Hôm nay \(timer.todaySessions) phiên tập trung. Bấm Pomodoro để bắt đầu vòng mới.",
+                                           "\(timer.todaySessions) focus sessions today. Start Pomodoro again for a new set.")), seconds: 12)
+        }
     }
 
     // MARK: App đang phát âm thanh (họp, video không báo "Đang phát")
