@@ -1,6 +1,7 @@
 #if DEBUG
 import AppKit
 import SwiftUI
+import ZMacShared
 
 /// Chỉ có trong bản debug: `zMac --render-ui THƯ_MỤC` vẽ các màn hình chính ra PNG mà không mở cửa sổ nào,
 /// để xem giao diện khi sửa mà không phải chạy app. Module được tạo nhưng không start().
@@ -46,7 +47,6 @@ enum UIPreview {
         if let notch = manager.module(NotchModule.self) {
             let size = CGSize(width: notch.expandedSize.width + 160, height: notch.expandedSize.height + 40)
             notch.preview(open: true, track: sampleTrack, hud: nil)
-            save("notch-open", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch) }, size, to: out)
 
             // Ảnh đầu README: notch đang mở và HUD ⌥⇥ trên cùng một nền.
             let hud = SwitcherState()
@@ -56,21 +56,21 @@ enum UIPreview {
             save("readme-hero", ZStack(alignment: .top) {
                 ZBackdrop()
                 VStack(spacing: 70) {
-                    NotchRootView(model: notch).frame(height: notch.expandedSize.height)
+                    NotchRootView(model: notch.previewSurface).frame(height: notch.previewSurface.expandedSize.height)
                     SwitcherView(state: hud, onSelect: { _ in })
                 }
             }, CGSize(width: 1180, height: 410), to: out)
             if let claude = manager.module(ClaudeModule.self) {
                 claude.previewRequests()
-                save("notch-claude", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch) }, size, to: out)
+                save("notch-claude", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, size, to: out)
                 // Câu hỏi / kế hoạch làm notch cao thêm: dựng lại hình và khung ảnh theo kích thước mới.
                 claude.previewQuestion()
                 notch.preview(open: true, track: sampleTrack, hud: nil)
-                let tall = CGSize(width: notch.expandedSize.width + 160, height: notch.expandedSize.height + 40)
-                save("notch-claude-question", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch) }, tall, to: out)
+                let tall = CGSize(width: notch.previewSurface.expandedSize.width + 160, height: notch.previewSurface.expandedSize.height + 40)
+                save("notch-claude-question", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, tall, to: out)
                 claude.previewPlan()
                 notch.preview(open: true, track: sampleTrack, hud: nil)
-                save("notch-claude-plan", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch) }, tall, to: out)
+                save("notch-claude-plan", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, tall, to: out)
                 claude.clearPreview()
             }
             notch.showLyrics = true
@@ -94,61 +94,62 @@ enum UIPreview {
             if manager.module(TeamModule.self) != nil {
                 notch.tab = .team   // trước preview(): kích thước khung tính lúc gọi preview()
                 notch.preview(open: true, track: sampleTrack, hud: nil)
-                let teamSize = CGSize(width: notch.expandedSize.width + 160, height: notch.expandedSize.height + 40)
-                save("notch-team", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch) }, teamSize, to: out)
+                let teamSize = CGSize(width: notch.previewSurface.expandedSize.width + 160, height: notch.previewSurface.expandedSize.height + 40)
+                save("notch-team", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, teamSize, to: out)
                 notch.tab = .nowPlaying
                 notch.preview(open: false, track: nil, hud: nil,
                               alert: NotchAlert(symbol: "hand.wave.fill", tint: Color(hex: 0xFFD60A), title: L("Minh gõ cửa", "Minh is knocking"),
                                                 value: "", detail: "Ra họp 5 phút không?", opensTeam: true))
-                save("notch-team-alert", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch) }, size, to: out)
+                save("notch-team-alert", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, size, to: out)
             }
             notch.tab = .pet
-            save("notch-pet", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch) }, size, to: out)
+            notch.preview(open: true, track: sampleTrack, hud: nil)
+            save("notch-pet", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, size, to: out)
             notch.tab = .nowPlaying
             notch.preview(open: false, track: nil, hud: nil)
-            save("notch-pet-wing", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch) }, size, to: out)
+            save("notch-pet-wing", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, size, to: out)
             notch.preview(open: false, track: sampleTrack, hud: nil)
-            save("notch-live-pet", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch) }, size, to: out)
+            save("notch-live-pet", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, size, to: out)
             notch.preview(open: false, track: sampleTrack, hud: nil)
-            save("notch-live", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch) }, size, to: out)
+            save("notch-live", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, size, to: out)
             notch.preview(open: false, track: sampleTrack, hud: NotchHUD(symbol: "bolt.fill", text: "82%", color: ZTheme.green.light))
-            save("notch-charging", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch) }, size, to: out)
+            save("notch-charging", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, size, to: out)
             notch.preview(open: false, track: sampleTrack,
                           hud: NotchHUD(symbol: "speaker.wave.2.fill", text: "63%", color: .white, level: 0.625))
-            save("notch-volume", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch) }, size, to: out)
+            save("notch-volume", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, size, to: out)
             notch.preview(open: false, track: sampleTrack,
                           hud: NotchHUD(symbol: "tv", text: "Chỉnh trên TV", color: .white.opacity(0.85), wide: true))
             // Đúng notch MacBook Air M4 (209 × 38): số "100%" không được bị cắt.
             notch.preview(open: false, track: nil, hud: NotchHUD(symbol: "speaker.wave.3.fill", text: "100%", color: .white, level: 1),
                           notch: CGSize(width: 209, height: 38))
-            save("notch-volume-100", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch) }, size, to: out)
+            save("notch-volume-100", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, size, to: out)
             notch.wingsBothSides = false
             notch.preview(open: false, track: nil, hud: NotchHUD(symbol: "speaker.wave.3.fill", text: "100%", color: .white, level: 1),
                           notch: CGSize(width: 209, height: 38))
-            save("notch-volume-100-left", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch) }, size, to: out)
+            save("notch-volume-100-left", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, size, to: out)
             notch.wingsBothSides = true
             // Tắt tiếng khi loa đang 100%: thanh rỗng, số 0%.
             notch.preview(open: false, track: nil,
                           hud: NotchHUD(symbol: MediaKeyEvent.volumeSymbol(1, muted: true),
                                         text: MediaKeyEvent.volumeText(1, muted: true), color: .white, level: 0),
                           notch: CGSize(width: 209, height: 38))
-            save("notch-volume-muted", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch) }, size, to: out)
+            save("notch-volume-muted", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, size, to: out)
             notch.preview(open: false, track: sampleTrack,
                           hud: NotchHUD(symbol: "tv", text: "Chỉnh trên TV", color: .white.opacity(0.85), wide: true))
-            save("notch-volume-fixed", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch) }, size, to: out)
+            save("notch-volume-fixed", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, size, to: out)
             notch.preview(open: false, track: nil, hud: NotchHUD(symbol: "sun.max.fill", text: "81%", color: .white, level: 0.8125))
-            save("notch-brightness", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch) }, size, to: out)
+            save("notch-brightness", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, size, to: out)
             notch.wingsBothSides = false
             notch.preview(open: false, track: nil, hud: NotchHUD(symbol: "sun.max.fill", text: "81%", color: .white, level: 0.8125))
-            save("notch-brightness-left", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch) }, size, to: out)
+            save("notch-brightness-left", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, size, to: out)
             notch.wingsBothSides = true
             notch.preview(open: false, track: nil, hud: nil, alert: LowBattery.alert(percent: 10, lowPower: false))
-            save("notch-lowbattery", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch) }, size, to: out)
+            save("notch-lowbattery", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, size, to: out)
             // Pin thiết bị: AirPods vừa kết nối, chuột Logitech sắp hết pin.
             notch.preview(open: false, track: nil,
                           hud: NotchHUD(symbol: DeviceBattery.symbol(kind: .headphones, name: "AirPods Pro"), text: "75%",
                                         color: .white, level: 0.75))
-            save("notch-device-hud", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch) }, size, to: out)
+            save("notch-device-hud", ZStack(alignment: .top) { ZBackdrop(); NotchRootView(model: notch.previewSurface) }, size, to: out)
             notch.preview(open: false, track: nil, hud: nil,
                           alert: NotchAlert(symbol: "computermouse", tint: Color(hex: 0xFF5F57), title: "MX Master 3S",
                                             value: "9%", detail: L("Sắp hết pin, sạc ngay nhé.", "Almost out of battery, charge it now.")))
@@ -215,7 +216,7 @@ enum UIPreview {
                         styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         w.backgroundColor = .black
         w.level = .statusBar
-        w.contentView = NSHostingView(rootView: view.frame(width: 40, height: 40).background(Color.black))
+        w.contentView = NSHostingView(rootView: view.frame(width: width, height: 40).background(Color.black))
         w.orderFrontRegardless()
         RunLoop.main.run(until: Date().addingTimeInterval(seconds))
     }
@@ -321,6 +322,19 @@ enum UIPreview {
         return apps.enumerated().map { i, a in
             SwitcherItem(id: CGWindowID(i + 1), pid: 1, element: AXUIElementCreateApplication(1), title: a.2,
                          appName: a.1, icon: NSWorkspace.shared.icon(forFile: a.0), isMinimized: i == 4, isHidden: false)
+        }
+    }
+}
+/// Menu bar sáng (như máy người dùng) trên nền tối: để thấy notch đặt vào menu bar ra sao.
+private struct MenuBarBackdrop: View {
+    let height: CGFloat
+
+    var body: some View {
+        VStack(spacing: 0) {
+            LinearGradient(colors: [Color(red: 0.98, green: 0.93, blue: 0.94), Color(red: 0.95, green: 0.90, blue: 0.92)],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(height: height)
+            Color(red: 0.07, green: 0.12, blue: 0.17)
         }
     }
 }

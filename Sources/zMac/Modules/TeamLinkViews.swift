@@ -39,7 +39,7 @@ struct TeamStateDot: View {
 
 struct NotchTeamView: View {
     let team: TeamModule
-    let notch: NotchModule
+    let notch: NotchSurface
 
     var body: some View {
         if team.hasTeam {
@@ -374,7 +374,7 @@ struct TeamSettingsView: View {
             }
         }
         .onAppear {
-            team.loadIdentity()
+            team.loadIdentityInBackground()
             if name.isEmpty { name = team.config.name.isEmpty ? (Host.current().localizedName ?? "Mac") : team.config.name }
         }
     }

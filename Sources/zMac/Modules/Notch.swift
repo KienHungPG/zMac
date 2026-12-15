@@ -35,6 +35,28 @@ final class NotchModule: ZModule {
     var showOnNonNotch = Pref.bool("notch.fakeNotch", false) {
         didSet { Pref.set("notch.fakeNotch", showOnNonNotch); rebuild() }
     }
+    /// Màn hiện notch: "" = tự động (màn có notch thật; không có thì màn chính nếu bật notch giả),
+    /// còn lại là UUID màn hình. Màn đã chọn bị rút thì lùi về tự động.
+    var screenID = Pref.string("notch.screen", "") {
+        didSet { Pref.set("notch.screen", screenID); if started { rebuild() } }
+    }
+    /// Màn không có notch thật (TV, màn ngoài): ẩn khi app khác toàn màn hình để không che video.
+    /// Màn có notch thì macOS luôn chừa dải đen quanh camera, notch không che gì nên vẫn hiện.
+    var hideInFullScreen = Pref.bool("notch.hideFullScreen", true) {
+        didSet { Pref.set("notch.hideFullScreen", hideInFullScreen); surfaces.forEach { $0.applyCollectionBehavior() } }
+    }
+    /// Cuộn trên dải trên cùng của notch để chỉnh âm lượng.
+    var scrollVolume = Pref.bool("notch.scrollVolume", true) {
+        didSet { Pref.set("notch.scrollVolume", scrollVolume) }
+    }
+    /// Bấm chuột giữa lên notch để phát / dừng.
+    /// Báo trên notch khi một app bắt đầu dùng micro, hoặc camera bật.
+    var privacyAlert = Pref.bool("notch.micAlert", true) {
+        didSet { Pref.set("notch.micAlert", privacyAlert); syncCamera() }
+    }
+    var middleClickPlay = Pref.bool("notch.middleClick", true) {
+        didSet { Pref.set("notch.middleClick", middleClickPlay) }
+    }
     var chargingHUD = Pref.bool("notch.chargingHUD", true) {
         didSet { Pref.set("notch.chargingHUD", chargingHUD) }
     }
@@ -60,7 +82,7 @@ final class NotchModule: ZModule {
     /// Hiện hai bên notch, đối xứng (mặc định): trái nhạc, phải thú cưng. Tắt thì chỉ phình sang trái để không che
     /// icon menu bar sát notch.
     var wingsBothSides = Pref.bool("notch.wingsBothSides", true) {
-        didSet { Pref.set("notch.wingsBothSides", wingsBothSides); if !open { updateLayout() } }
+        didSet { Pref.set("notch.wingsBothSides", wingsBothSides); relayout(open: false) }
     }
     var hoverDelay = Pref.double("notch.hoverDelay", 0.08) {
         didSet { Pref.set("notch.hoverDelay", hoverDelay) }
@@ -71,6 +93,7 @@ final class NotchModule: ZModule {
             Pref.set("notch.lyrics", lyricsEnabled)
             if !lyricsEnabled { lyrics.clear() }
             lockScreen?.update()   // trình phát đầy đủ cao thêm phần lời
+            relayout(open: true)
         }
     }
     /// Trình phát trên màn hình khoá. Tắt sẵn: dùng API riêng (SkyLight), và ai nhìn màn hình khoá cũng thấy bài.
@@ -98,19 +121,15 @@ final class NotchModule: ZModule {
 
     // MARK: Trạng thái (view đọc)
 
-    /// Trạng thái logic: đang mở hay không.
-    private(set) var open = false
-    /// Trạng thái view: đổi trong withAnimation để nội dung và hình animate cùng nhau.
-    private(set) var contentOpen = false
-    private(set) var shapeSize: CGSize = .zero
-    /// Tâm hình lệch so với tâm notch (âm = sang trái).
-    private(set) var shapeOffset: CGFloat = 0
+    /// Notch trên từng màn (cửa sổ, kích thước, mở / thu). Rỗng = không có chỗ hiện.
+    private(set) var surfaces: [NotchSurface] = []
+    /// Tab dùng chung cho mọi màn.
     var tab: Tab = .nowPlaying {
         didSet {
             guard tab != oldValue else { return }
             // Tab TeamLink to hơn các tab khác.
-            if open { updateLayout() }
-            if tab == .team { team?.markRead() } else { releaseKey() }
+            relayout(open: true)
+            if tab == .team { team?.markRead() } else { surfaces.forEach { $0.releaseKey() } }
         }
     }
     /// Thông báo ngắn hai bên notch lúc thu gọn (cắm sạc, âm lượng, độ sáng, hạn mức Claude đặt lại).
@@ -125,9 +144,6 @@ final class NotchModule: ZModule {
     @ObservationIgnored private var audioActivityWork: DispatchWorkItem?
     private(set) var shelf: [URL] = []
     private(set) var battery: BatterySnapshot?
-    private(set) var dropTargeted = false
-    private(set) var notchWidth: CGFloat = 0
-    private(set) var notchHeight: CGFloat = 0
     private(set) var hasTarget = false
     /// Claude Code đang chờ người dùng duyệt: giữ notch mở tới khi trả lời xong.
     private(set) var claudeAttention = false
@@ -136,14 +152,6 @@ final class NotchModule: ZModule {
 
     // MARK: Nội bộ
 
-    @ObservationIgnored private var panel: NotchPanel?
-    @ObservationIgnored private var host: NotchHostingView?
-    @ObservationIgnored private var container: NSView?
-    /// Tâm ngang của notch và mép trên màn hình (toạ độ Cocoa toàn cục).
-    @ObservationIgnored private var anchor = CGPoint.zero
-    @ObservationIgnored private var expandWork: DispatchWorkItem?
-    @ObservationIgnored private var collapseWork: DispatchWorkItem?
-    @ObservationIgnored private var resizeWork: DispatchWorkItem?
     @ObservationIgnored private var hudWork: DispatchWorkItem?
     @ObservationIgnored private var alertWork: DispatchWorkItem?
     @ObservationIgnored private var keyTap: MediaKeyTap?
@@ -154,9 +162,14 @@ final class NotchModule: ZModule {
     @ObservationIgnored private var lastExternal: Bool?
     @ObservationIgnored private let nowPlaying = NowPlayingMonitor()
     @ObservationIgnored let lyrics = LyricsStore()
+    @ObservationIgnored private var camera: CameraWatcher?
     /// Chỉ có khi tuỳ chọn màn hình khoá khác Tắt và module đang chạy.
     @ObservationIgnored private var lockScreen: LockScreenPlayer?
     @ObservationIgnored private var started = false
+    #if DEBUG
+    /// Chỉ `--render-ui`: notch xem trước, xem `previewSurface`.
+    @ObservationIgnored var previewStore: NotchSurface?
+    #endif
 
     init() {}
 
@@ -169,6 +182,8 @@ final class NotchModule: ZModule {
         nowPlaying.fetchesSpotifyArtwork = spotifyArtwork
         nowPlaying.start()
         audioAppsChanged(ModuleManager.shared.module(AudioModule.self)?.activeApps ?? [])
+        // App đã dùng micro từ trước khi notch chạy: ghi nhận, không báo như app mới.
+        micApps = ModuleManager.shared.module(AudioModule.self)?.micApps ?? []
         startPower()
         screenObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
@@ -198,7 +213,7 @@ final class NotchModule: ZModule {
         audioApps = [:]
         audioActivityApp = nil
         alert = nil
-        closePanel()
+        closeSurfaces()
         NotchIcons.cache.removeAll()
         NotchIcons.names.removeAll()
         lyrics.clear()
@@ -208,7 +223,6 @@ final class NotchModule: ZModule {
 
     // MARK: Kích thước
 
-    var wingWidth: CGFloat { notchHeight + 14 }
     var showsLiveActivity: Bool { liveActivity && liveTrack != nil }
 
     /// Thứ hiện lúc thu gọn: bài đang phát, hoặc app đang phát âm thanh (icon app thay ảnh bìa, không có tên bài).
@@ -218,9 +232,6 @@ final class NotchModule: ZModule {
         return NowPlayingTrack(bundleID: app, title: "", artist: "", album: "", isPlaying: true, duration: nil,
                                position: nil, updatedAt: .distantPast, artwork: nil)
     }
-
-    /// Bên trái đủ chỗ cho cả hai thứ (ảnh bìa + sóng nhạc, hoặc icon + chữ HUD).
-    var leftWingWidth: CGFloat { 2 * wingWidth - 14 }
 
     /// Thú cưng ngồi cạnh notch khi không có nhạc / HUD.
     var pet: PetModule? {
@@ -316,15 +327,15 @@ final class NotchModule: ZModule {
         return r.isPlan ? 60 : 0
     }
 
-    /// Thẻ Claude đổi: đang mở thì đổi kích thước theo.
+    /// Thẻ Claude đổi: notch đang mở thì đổi kích thước theo.
     func refreshExpanded() {
         if open { updateLayout() }
     }
 
     var team: TeamModule? { ModuleManager.shared.module(TeamModule.self) }
     var showsTeam: Bool { tab == .team && team != nil }
-    /// Đang nhìn khung chat TeamLink trên notch (tin mới không cần thẻ báo).
-    var isShowingTeam: Bool { open && showsTeam }
+    /// Đang nhìn khung chat TeamLink trên một notch nào đó (tin mới không cần thẻ báo).
+    var isShowingTeam: Bool { surfaces.contains { $0.isShowingTeam } }
 
     var calendar: CalendarModule? { ModuleManager.shared.module(CalendarModule.self) }
     var showsCalendar: Bool { calendar != nil }
@@ -339,126 +350,56 @@ final class NotchModule: ZModule {
         if let s = Hardware.notchScreen, let l = s.auxiliaryTopLeftArea, let r = s.auxiliaryTopRightArea, r.minX > l.maxX {
             return ((l.maxX + r.minX) / 2, s.frame.maxY, r.minX - l.maxX, s.safeAreaInsets.top)
         }
-        guard fake, let s = NSScreen.screens.first else { return nil }
+        if let s = Hardware.notchScreen, let p = place(on: s, virtual: false) { return [p] }
+        guard showOnNonNotch, let s = screens.first, let p = place(on: s, virtual: true) else { return [] }
+        return [p]
+    }
+
+    /// Màn có notch thật: đúng chỗ camera. Màn không có (`virtual`): notch giả rộng 180 ở giữa mép trên, cao bằng
+    /// menu bar.
+    private func place(on s: NSScreen, virtual: Bool) -> NotchPlacement? {
+        let id = s.uuidString ?? "\(s.displayID)"
+        if let l = s.auxiliaryTopLeftArea, let r = s.auxiliaryTopRightArea, r.minX > l.maxX {
+            return NotchPlacement(screenID: id, screenFrame: s.frame, midX: (l.maxX + r.minX) / 2, top: s.frame.maxY,
+                                  width: r.minX - l.maxX, height: s.safeAreaInsets.top, hardware: true)
+        }
+        guard virtual else { return nil }
         let menu = s.frame.maxY - s.visibleFrame.maxY
-        return (s.frame.midX, s.frame.maxY, 180, menu > 0 ? menu : NSStatusBar.system.thickness + 2)
+        return NotchPlacement(screenID: id, screenFrame: s.frame, midX: s.frame.midX, top: s.frame.maxY,
+                              width: 180, height: menu > 0 ? menu : NSStatusBar.system.thickness + 2, hardware: false)
     }
 
-    // MARK: Cửa sổ
+    struct ScreenChoice: Identifiable {
+        let id: String
+        let name: String
+    }
 
+    /// Màn để chọn trong Cài đặt: UUID và tên.
+    static var screenChoices: [ScreenChoice] {
+        NSScreen.screens.compactMap { s in s.uuidString.map { ScreenChoice(id: $0, name: s.localizedName) } }
+    }
+
+    // MARK: Các màn
+
+    /// Dựng lại notch trên từng màn (mở app, đổi màn hình, đổi màn hiện).
     private func rebuild() {
-        guard let g = Self.geometry(fake: showOnNonNotch) else {
-            closePanel()
-            hasTarget = false
-            // Không còn chỗ hiện thẻ duyệt: trả yêu cầu Claude về terminal.
-            ModuleManager.shared.module(ClaudeModule.self)?.passAll()
-            return
-        }
-        hasTarget = true
-        notchWidth = g.width
-        notchHeight = g.height
-        anchor = CGPoint(x: g.midX, y: g.top)
-        if panel == nil { makePanel() }
-        for w in [expandWork, collapseWork, resizeWork] { w?.cancel() }
-        open = false
-        contentOpen = false
-        shapeSize = collapsedSize
-        shapeOffset = collapsedOffset
-        setWindow(Span(size: shapeSize, offset: shapeOffset))
-        panel?.orderFrontRegardless()
-        if claudeAttention { setOpen(true) }
+        closeSurfaces()
+        surfaces = placements().map { NotchSurface(module: self, place: $0) }
+        surfaces.forEach { $0.show() }
+        hasTarget = !surfaces.isEmpty
+        // Không còn chỗ hiện thẻ duyệt: trả yêu cầu Claude về terminal.
+        guard hasTarget else { ModuleManager.shared.module(ClaudeModule.self)?.passAll(); return }
+        if claudeAttention { primarySurface?.openFromElsewhere() }
     }
 
-    private func makePanel() {
-        let p = NotchPanel()
-        // Chỉ nhận bàn phím khi đang mở khung chat TeamLink, và chỉ khi bấm vào ô nhập (becomesKeyOnlyIfNeeded).
-        p.allowsKey = { [weak self] in self?.isShowingTeam == true }
-        p.onResignKey = { [weak self] in self?.keyResigned() }
-        let h = NotchHostingView(rootView: NotchRootView(model: self))
-        h.sizingOptions = []   // không để SwiftUI tự đổi kích thước cửa sổ
-        h.onEnter = { [weak self] in self?.mouseEntered() }
-        h.onExit = { [weak self] in self?.mouseExited() }
-        h.onMouseDown = { [weak self] in self?.clicked() }
-        let c = FlippedView()
-        c.addSubview(h)
-        p.contentView = c
-        panel = p
-        host = h
-        container = c
+    private func closeSurfaces() {
+        surfaces.forEach { $0.close() }
+        surfaces = []
     }
 
-    private func closePanel() {
-        panel?.orderOut(nil)
-        panel?.contentView = nil   // cắt vòng tham chiếu view -> module
-        panel?.close()
-        panel = nil
-        host = nil
-        container = nil
-    }
-
-    /// Đặt khung cửa sổ, rồi dời canvas để tâm canvas luôn trùng tâm notch trên màn hình.
-    private func setWindow(_ span: Span) {
-        guard let panel, let host, span.maxX > span.minX, span.height > 0 else { return }
-        let minX = (anchor.x + span.minX).rounded()
-        let f = NSRect(x: minX, y: anchor.y - span.height, width: (anchor.x + span.maxX).rounded() - minX, height: span.height)
-        let canvas = canvasSize
-        let hostFrame = NSRect(x: (anchor.x - canvas.width / 2).rounded() - f.minX, y: 0, width: canvas.width, height: canvas.height)
-        if host.frame != hostFrame { host.frame = hostFrame }
-        if panel.frame != f { panel.setFrame(f, display: true) }
-        host.refreshTracking()
-    }
-
-    /// Đổi kích thước: cửa sổ nới ra ngay (đủ chứa cả cũ lẫn mới), hình animate, xong mới thu cửa sổ về đúng cỡ.
-    private func updateLayout(animated: Bool = true) {
-        guard panel != nil else { return }
-        let target = open ? expandedSize : collapsedSize
-        let targetOffset = open ? 0 : collapsedOffset
-        let next = Span(size: target, offset: targetOffset)
-        let union = Span(size: shapeSize, offset: shapeOffset).union(next)
-        resizeWork?.cancel()
-        setWindow(union)
-        let isOpen = open
-        let apply = {
-            self.shapeSize = target
-            self.shapeOffset = targetOffset
-            self.contentOpen = isOpen
-        }
-        if animated {
-            withAnimation(isOpen ? .spring(response: 0.36, dampingFraction: 0.82) : .easeInOut(duration: 0.22), apply)
-        } else {
-            apply()
-        }
-        if union != next {
-            let w = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.setWindow(next) } }
-            resizeWork = w
-            DispatchQueue.main.asyncAfter(deadline: .now() + (animated ? 0.4 : 0), execute: w)
-        }
-    }
-
-    // MARK: Rê chuột
-
-    /// Chế độ bấm để mở: bấm vào notch đang thu gọn thì mở.
-    private func clicked() {
-        guard openOnClick, !open else { return }
-        collapseWork?.cancel()
-        collapseWork = nil
-        setOpen(true)
-    }
-
-    private func mouseEntered() {
-        collapseWork?.cancel()
-        collapseWork = nil
-        guard !open, !openOnClick else { return }
-        expandWork?.cancel()
-        let w = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.setOpen(true) } }
-        expandWork = w
-        DispatchQueue.main.asyncAfter(deadline: .now() + max(hoverDelay, 0), execute: w)
-    }
-
-    private func mouseExited() {
-        expandWork?.cancel()
-        expandWork = nil
-        if open { scheduleCollapse() }
+    /// Đổi kích thước các notch đang mở (`open` = true) hoặc đang thu gọn theo nội dung mới.
+    func relayout(open: Bool) {
+        for s in surfaces where s.open == open { s.updateLayout() }
     }
 
     private func scheduleCollapse(after delay: Double = 0.3) {
@@ -485,27 +426,24 @@ final class NotchModule: ZModule {
         setOpen(false)
     }
 
-    func setOpen(_ value: Bool) {
-        guard open != value, panel != nil else { return }
-        open = value
-        if value {
-            battery = BatteryReader.snapshot()
-            // Đang nhìn notch: hỏi lại hạn mức Claude nếu bật (tối đa 2 phút một lần), đọc lại pin thiết bị.
-            ModuleManager.shared.module(ClaudeModule.self)?.fetchUsage()
-            ModuleManager.shared.module(DevicesModule.self)?.notchOpened()
-            // Thẻ tin TeamLink: mở thẳng cuộc trò chuyện đó.
-            if let a = alert, a.opensTeam, let team {
-                team.target = a.teamPeer.flatMap { p in team.members.contains { $0.device == p } ? p : nil }
-                tab = .team
-            }
-            // Mở notch là đã thấy thẻ nhắc: thu lại thì không thả xuống nữa.
-            alertWork?.cancel()
-            alert = nil
-            if tab == .team { team?.markRead() }
-        } else {
-            releaseKey()
+    /// Một notch vừa mở: làm mới những thứ chỉ hiện khi mở.
+    func surfaceOpened(_ s: NotchSurface) {
+        battery = BatteryReader.snapshot()
+        // Đang nhìn notch: hỏi lại hạn mức Claude nếu bật (tối đa 2 phút một lần), đọc lại pin thiết bị.
+        ModuleManager.shared.module(ClaudeModule.self)?.fetchUsage()
+        ModuleManager.shared.module(DevicesModule.self)?.notchOpened()
+        // Thẻ tin TeamLink: mở thẳng cuộc trò chuyện đó.
+        if let a = alert, a.opensTeam, let team {
+            team.target = a.teamPeer.flatMap { p in team.members.contains { $0.device == p } ? p : nil }
+            tab = .team
         }
-        updateLayout()
+        // Mở notch là đã thấy thẻ nhắc: thu lại thì không thả xuống nữa (cả trên màn kia).
+        alertWork?.cancel()
+        if alert != nil {
+            alert = nil
+            for o in surfaces where o !== s && !o.open { o.updateLayout() }
+        }
+        if tab == .team { team?.markRead() }
     }
 
     // MARK: TeamLink
@@ -513,16 +451,16 @@ final class NotchModule: ZModule {
     /// Module TeamLink bật / tắt / đổi team.
     func teamChanged() {
         if tab == .team && team == nil { tab = .nowPlaying }
-        if open { updateLayout() }
+        relayout(open: true)
     }
 
     func showTeamAlert(_ a: NotchAlert, seconds: Double) {
         showAlert(a, seconds: seconds)
     }
 
-    /// Mở notch ở tab TeamLink (từ bảng menu bar). Chuột không vào notch thì vài giây sau tự thu.
+    /// Mở notch ở tab TeamLink (từ bảng menu bar), trên màn đang có chuột. Chuột không vào notch thì vài giây sau tự thu.
     func openTeam() {
-        guard panel != nil, team != nil else { return }
+        guard let s = primarySurface, team != nil else { return }
         tab = .team
         expandWork?.cancel()
         setOpen(true)
@@ -551,35 +489,21 @@ final class NotchModule: ZModule {
 
     // MARK: Claude Code
 
-    var canShowClaude: Bool { panel != nil }
+    var canShowClaude: Bool { !surfaces.isEmpty }
 
     func setClaudeAttention(_ on: Bool) {
         guard claudeAttention != on else { return }
         claudeAttention = on
         if on {
             ModuleManager.shared.module(PetModule.self)?.poke()
-            expandWork?.cancel()
-            collapseWork?.cancel()
-            collapseWork = nil
-            setOpen(true)
-        } else if open {
-            scheduleCollapse(after: 0.6)
+            // Mở trên màn đang có chuột (người dùng đang nhìn đó). Màn kia vẫn rê chuột vào là thấy thẻ.
+            primarySurface?.openFromElsewhere()
+        } else {
+            for s in surfaces where s.open { s.scheduleCollapse(after: 0.6) }
         }
     }
 
     // MARK: Kéo thả file
-
-    func setDropTargeted(_ value: Bool) {
-        guard dropTargeted != value else { return }
-        dropTargeted = value
-        if value {
-            collapseWork?.cancel()
-            tab = .shelf
-            setOpen(true)
-        } else if open {
-            scheduleCollapse(after: 0.5)
-        }
-    }
 
     func handleDrop(_ providers: [NSItemProvider]) -> Bool {
         var accepted = false
@@ -690,6 +614,17 @@ final class NotchModule: ZModule {
 
     func nextTrack() { nowPlaying.send(.next) }
 
+    /// Một nấc âm lượng từ cuộn chuột trên notch (xem `NotchSurface.scrolled`), hiện HUD như phím âm lượng.
+    func stepVolume(up: Bool, fine: Bool) {
+        if let hud = MediaKeyActions.volume(up ? .volumeUp : .volumeDown, fine: fine) { showHUD(hud, seconds: 1.6) }
+    }
+
+    /// Chuột giữa: phát / dừng bài đang phát.
+    func middleClicked() {
+        guard middleClickPlay, track != nil else { return }
+        playPause()
+    }
+
     var canSeek: Bool { nowPlaying.canSeek }
     func seek(to seconds: Double) { nowPlaying.seek(to: seconds) }
     func previousTrack() { nowPlaying.send(.previous) }
@@ -739,11 +674,12 @@ final class NotchModule: ZModule {
 
     // MARK: Thẻ nhắc
 
+    /// Thẻ nhắc thả xuống trên mọi notch đang thu gọn. Notch nào đang mở thì người dùng đã thấy, không thả.
     func showAlert(_ value: NotchAlert, seconds: Double = 7) {
-        guard panel != nil, !open else { return }
+        guard surfaces.contains(where: { !$0.open }) else { return }
         ModuleManager.shared.module(PetModule.self)?.poke()
         alert = value
-        updateLayout()
+        relayout(open: false)
         alertWork?.cancel()
         let w = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.dismissAlert() } }
         alertWork = w
@@ -755,7 +691,7 @@ final class NotchModule: ZModule {
         alertWork = nil
         guard alert != nil else { return }
         alert = nil
-        if !open { updateLayout() }
+        relayout(open: false)
     }
 
     // MARK: Phím âm lượng / độ sáng
@@ -802,7 +738,7 @@ final class NotchModule: ZModule {
 
     /// Không có chỗ hiện HUD thì để macOS tự xử lý.
     private func mediaKey(_ key: MediaKeyEvent.Key, fine: Bool) -> Bool {
-        guard panel != nil else { return false }
+        guard !surfaces.isEmpty else { return false }
         let hud: NotchHUD?
         switch key {
         case .volumeUp, .volumeDown, .mute: hud = MediaKeyActions.volume(key, fine: fine)
@@ -813,18 +749,19 @@ final class NotchModule: ZModule {
         return true
     }
 
+    /// HUD hai bên mọi notch đang thu gọn (âm lượng, độ sáng, pin…).
     func showHUD(_ value: NotchHUD, seconds: Double = 2.5) {
-        guard panel != nil else { return }
+        guard !surfaces.isEmpty else { return }
         // Bấm liền tay (âm lượng, độ sáng): chỉ đổi số, không chọc thú cưng mỗi lần.
         if hud?.level == nil || value.level == nil { ModuleManager.shared.module(PetModule.self)?.poke() }
         hud = value
-        if !open { updateLayout() }
+        relayout(open: false)
         hudWork?.cancel()
         let w = DispatchWorkItem { [weak self] in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.hud = nil
-                if !self.open { self.updateLayout() }
+                self.relayout(open: false)
             }
         }
         hudWork = w
@@ -836,13 +773,30 @@ final class NotchModule: ZModule {
     func settingsView() -> AnyView {
         moduleForm {
             Section {
-                if Hardware.notchScreen == nil {
-                    Text(L("Máy này không có notch. Bật tuỳ chọn dưới để hiện một notch giả ở giữa mép trên màn hình chính.",
-                           "This Mac has no notch. Turn on the option below to show a virtual notch at the top center of the main screen."))
-                        .font(.callout).foregroundStyle(.secondary)
+                Picker(L("Hiện trên màn hình", "Show on"), selection: Binding(get: { self.screenID }, set: { self.screenID = $0 })) {
+                    Text(L("Tự động (màn có notch)", "Automatic (the screen with the notch)")).tag("")
+                    Text(L("Mọi màn hình", "Every screen")).tag(Self.allScreens)
+                    ForEach(Self.screenChoices) { s in Text(s.name).tag(s.id) }
+                    if !screenID.isEmpty && screenID != Self.allScreens && !Self.screenChoices.contains(where: { $0.id == screenID }) {
+                        Text(L("Màn đã chọn (đang rút ra)", "Chosen screen (unplugged)")).tag(screenID)
+                    }
                 }
-                Toggle(L("Hiện notch giả trên màn hình không có notch", "Show a virtual notch on screens without one"),
-                       isOn: Binding(get: { self.showOnNonNotch }, set: { self.showOnNonNotch = $0 }))
+                Text(L("Màn không có notch (màn ngoài, TV) thì hiện một notch giả ở giữa mép trên. Mọi màn hình: mỗi màn một notch, rê chuột vào màn nào thì mở ở màn đó.",
+                       "Screens without a notch (external displays, TVs) get a virtual notch at the top center. Every screen: one notch per screen; it opens on the screen you hover."))
+                    .font(.caption).foregroundStyle(.secondary)
+                if surfaces.contains(where: { !$0.onHardwareNotch }) {
+                    Toggle(L("Ẩn khi app khác đang toàn màn hình", "Hide while another app is full screen"),
+                           isOn: Binding(get: { self.hideInFullScreen }, set: { self.hideInFullScreen = $0 }))
+                }
+                if screenID.isEmpty {
+                    if Hardware.notchScreen == nil {
+                        Text(L("Máy này không có notch. Bật tuỳ chọn dưới để hiện một notch giả ở giữa mép trên màn hình chính.",
+                               "This Mac has no notch. Turn on the option below to show a virtual notch at the top center of the main screen."))
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
+                    Toggle(L("Hiện notch giả trên màn hình không có notch", "Show a virtual notch on screens without one"),
+                           isOn: Binding(get: { self.showOnNonNotch }, set: { self.showOnNonNotch = $0 }))
+                }
                 Toggle(L("Hiện app đang phát nhạc cạnh notch", "Show the playing app beside the notch"),
                        isOn: Binding(get: { self.liveActivity }, set: { self.liveActivity = $0 }))
                 Toggle(L("Hiện cả app đang phát âm thanh (họp Meet, Zoom, video)", "Also show apps playing sound (Meet, Zoom, videos)"),
@@ -878,6 +832,18 @@ final class NotchModule: ZModule {
                         Text("0,4 s").tag(0.4)
                     }
                 }
+                Toggle(L("Cuộn trên dải trên cùng để chỉnh âm lượng", "Scroll on the top strip to change the volume"),
+                       isOn: Binding(get: { self.scrollVolume }, set: { self.scrollVolume = $0 }))
+                Toggle(L("Bấm chuột giữa để phát / dừng", "Middle-click to play or pause"),
+                       isOn: Binding(get: { self.middleClickPlay }, set: { self.middleClickPlay = $0 }))
+                Toggle(L("Báo khi app dùng micro hoặc camera bật", "Show when an app uses the mic or the camera turns on"),
+                       isOn: Binding(get: { self.privacyAlert }, set: { self.privacyAlert = $0 }))
+                Text(ModuleManager.shared.module(AudioModule.self) == nil
+                     ? L("Báo micro cần bật module Âm thanh (nó biết app nào đang thu âm). Camera thì luôn báo được, nhưng macOS không cho biết app nào đang dùng.",
+                         "The mic alert needs the Sound feature on (it knows which app is recording). The camera alert always works, but macOS doesn't say which app uses it.")
+                     : L("Hiện tên app vừa bắt đầu dùng micro, hoặc báo camera vừa bật. Khi notch mở, hàng trên có chấm micro / camera.",
+                         "Shows the name of an app that starts using the mic, or that the camera turned on. With the notch open, the top row shows a mic / camera dot."))
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Section(L("Âm lượng, độ sáng", "Volume and brightness")) {
                 Toggle(L("Hiện trên notch thay HUD của macOS", "Show on the notch instead of the macOS HUD"),
@@ -1045,6 +1011,9 @@ final class NotchHostingView: NSHostingView<NotchRootView> {
     var onEnter: (() -> Void)?
     var onExit: (() -> Void)?
     var onMouseDown: (() -> Void)?
+    /// Cuộn: (sự kiện, khoảng cách từ con trỏ tới mép trên cửa sổ). true = đã xử lý, không chuyển cho SwiftUI.
+    var onScroll: ((NSEvent, CGFloat) -> Bool)?
+    var onMiddleClick: (() -> Void)?
     private var area: NSTrackingArea?
 
     // Báo cú bấm rồi vẫn chuyển cho SwiftUI, để nút trong notch đang mở vẫn bấm được.
@@ -1094,17 +1063,30 @@ final class NotchHostingView: NSHostingView<NotchRootView> {
 #if DEBUG
 extension NotchModule {
     /// Chỉ cho `--render-ui`: dựng trạng thái notch với một bài mẫu, không mở panel thật.
+    /// `hardware`: notch thật hay notch giả (màn không có notch).
     func preview(open: Bool, track: NowPlayingTrack?, hud: NotchHUD?, alert: NotchAlert? = nil,
-                 notch: CGSize = CGSize(width: 185, height: 32)) {
-        notchWidth = notch.width
-        notchHeight = notch.height
+                 notch: CGSize = CGSize(width: 185, height: 32), hardware: Bool = true) {
         self.track = track
         self.hud = hud
         self.alert = alert
-        self.open = open
-        contentOpen = open
-        shapeSize = open ? expandedSize : collapsedSize
-        shapeOffset = open ? 0 : collapsedOffset
+        previewSurface.preview(open: open, notch: notch, hardware: hardware)
+    }
+
+    func previewBattery(_ b: BatterySnapshot?) { battery = b }
+
+    /// Chip micro / camera trên hàng trên lúc mở.
+    func previewPrivacy(mic: Set<String>, camera: Bool) {
+        micApps = mic
+        cameraOn = camera
+    }
+
+    /// Notch xem trước (không có panel) để vẽ `NotchRootView` ra ảnh.
+    var previewSurface: NotchSurface {
+        if let s = previewStore { return s }
+        let s = NotchSurface(module: self, place: NotchPlacement(screenID: "preview", screenFrame: .zero, midX: 0, top: 0,
+                                                                  width: 185, height: 32, hardware: true))
+        previewStore = s
+        return s
     }
 }
 #endif

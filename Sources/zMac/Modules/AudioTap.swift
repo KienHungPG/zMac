@@ -191,6 +191,12 @@ enum ZAudioHAL {
         guard #available(macOS 14.2, *) else { return false }
         return (u32(obj, addr(kAudioProcessPropertyIsRunningOutput)) ?? 0) != 0
     }
+
+    /// Tiến trình đang thu âm (micro).
+    static func isRunningInput(_ obj: AudioObjectID) -> Bool {
+        guard #available(macOS 14.2, *) else { return false }
+        return (u32(obj, addr(kAudioProcessPropertyIsRunningInput)) ?? 0) != 0
+    }
 }
 
 // MARK: - Tiến trình -> app chủ

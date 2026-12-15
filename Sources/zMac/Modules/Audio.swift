@@ -68,7 +68,8 @@ final class AudioModule: ZModule {
     @ObservationIgnored private let engine = ZAudioTapEngine()
     @ObservationIgnored private var listeners: [Listener] = []
     @ObservationIgnored private var volumeListeners: [Listener] = []
-    @ObservationIgnored private var processListeners: [AudioObjectID: Listener] = [:]
+    /// Mỗi tiến trình âm thanh: listener phát ra loa và thu micro.
+    @ObservationIgnored private var processListeners: [AudioObjectID: [Listener]] = [:]
     @ObservationIgnored private var allApps: [String: ZAudioApp] = [:]
     @ObservationIgnored private var watchedOutput = AudioDeviceID(0)
     @ObservationIgnored private var watchedInput = AudioDeviceID(0)
@@ -76,6 +77,8 @@ final class AudioModule: ZModule {
     @ObservationIgnored private var icons: [String: NSImage] = [:]
     /// App đang phát ra loa (bundle id): Notch dùng để hiện sóng khi đang họp / xem video không báo "Đang phát".
     @ObservationIgnored private(set) var activeApps: Set<String> = []
+    /// App đang thu micro (bundle id): Notch báo khi một app bắt đầu dùng micro.
+    @ObservationIgnored private(set) var micApps: Set<String> = []
 
     init() {}
 
@@ -106,7 +109,7 @@ final class AudioModule: ZModule {
     }
 
     func stop() {
-        for l in listeners + volumeListeners + Array(processListeners.values) { unlisten(l) }
+        for l in listeners + volumeListeners + processListeners.values.flatMap({ $0 }) { unlisten(l) }
         listeners = []
         volumeListeners = []
         processListeners = [:]
@@ -117,7 +120,9 @@ final class AudioModule: ZModule {
         allApps = [:]
         icons = [:]
         activeApps = []
+        micApps = []
         ModuleManager.shared.module(NotchModule.self)?.audioAppsChanged([])
+        ModuleManager.shared.module(NotchModule.self)?.micAppsChanged([])
     }
 
     // MARK: - Listener Core Audio (block chạy trên main queue)
@@ -208,6 +213,7 @@ final class AudioModule: ZModule {
         let own = Bundle.main.bundleIdentifier ?? "com.zmac.app"
         let running = NSWorkspace.shared.runningApplications
         var byApp: [String: ZAudioApp] = [:]
+        var mic = Set<String>()
         var seen = Set<AudioObjectID>()
         for obj in ZAudioHAL.processObjects() {
             let pid = ZAudioHAL.pid(obj)
@@ -215,10 +221,12 @@ final class AudioModule: ZModule {
                   let app = ZAudioResponsible.owner(of: pid, bundleID: ZAudioHAL.bundleID(obj), in: running),
                   let bid = app.bundleIdentifier, bid != own else { continue }
             seen.insert(obj)
-            if processListeners[obj] == nil,
-               let l = listen(obj, ZAudioHAL.addr(kAudioProcessPropertyIsRunningOutput), { [weak self] in self?.refreshApps() }) {
-                processListeners[obj] = l
+            if processListeners[obj] == nil {
+                processListeners[obj] = [kAudioProcessPropertyIsRunningOutput, kAudioProcessPropertyIsRunningInput].compactMap {
+                    listen(obj, ZAudioHAL.addr($0), { [weak self] in self?.refreshApps() })
+                }
             }
+            if ZAudioHAL.isRunningInput(obj) { mic.insert(bid) }
             let on = ZAudioHAL.isRunningOutput(obj)
             var entry = byApp[bid] ?? ZAudioApp(id: bid, name: app.localizedName ?? bid, pid: app.processIdentifier,
                                                active: false, processes: [])
@@ -227,9 +235,13 @@ final class AudioModule: ZModule {
             byApp[bid] = entry
         }
         // Tiến trình đã biến mất: gỡ listener.
-        for (obj, l) in processListeners where !seen.contains(obj) {
-            unlisten(l)
+        for (obj, ls) in processListeners where !seen.contains(obj) {
+            ls.forEach(unlisten)
             processListeners[obj] = nil
+        }
+        if mic != micApps {
+            micApps = mic
+            ModuleManager.shared.module(NotchModule.self)?.micAppsChanged(mic)
         }
         allApps = byApp
         icons = icons.filter { byApp[$0.key] != nil }

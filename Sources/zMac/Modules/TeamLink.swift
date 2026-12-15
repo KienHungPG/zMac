@@ -71,8 +71,8 @@ enum TeamStore {
     static var directory: URL?
     #endif
 
-    private static let keychainService = "com.zmac.app.teamlink"
-    private static let keychainAccount = "identity"
+    nonisolated private static let keychainService = "com.zmac.app.teamlink"
+    nonisolated private static let keychainAccount = "identity"
 
     static func loadConfig() -> TeamConfig {
         #if DEBUG
@@ -105,13 +105,34 @@ enum TeamStore {
         }
         if UIPreview.active { return .missing }
         #endif
+        return decode(copyKeychainItem())
+    }
+
+    /// Như `readIdentity()` nhưng chạm Keychain trên luồng nền, kết quả trả về trên main. Bản build mới bị macOS hỏi
+    /// quyền Keychain: hộp thoại chờ người dùng bấm, đọc trên main thì cả app (menu bar, notch, Cài đặt) đứng hình.
+    static func readIdentity(then done: @escaping @MainActor @Sendable (IdentityResult) -> Void) {
+        #if DEBUG
+        if directory != nil || UIPreview.active { done(readIdentity()); return }
+        #endif
+        DispatchQueue.global(qos: .userInitiated).async {
+            let item = copyKeychainItem()
+            DispatchQueue.main.async { MainActor.assumeIsolated { done(decode(item)) } }
+        }
+    }
+
+    nonisolated private static func copyKeychainItem() -> (status: OSStatus, data: Data?) {
         var out: CFTypeRef?
         let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: keychainService,
                                 kSecAttrAccount as String: keychainAccount, kSecReturnData as String: true,
                                 kSecMatchLimit as String: kSecMatchLimitOne]
-        switch SecItemCopyMatching(q as CFDictionary, &out) {
+        let status = SecItemCopyMatching(q as CFDictionary, &out)
+        return (status, out as? Data)
+    }
+
+    private static func decode(_ item: (status: OSStatus, data: Data?)) -> IdentityResult {
+        switch item.status {
         case errSecSuccess:
-            guard let data = out as? Data, let dict = try? JSONDecoder().decode([String: String].self, from: data),
+            guard let data = item.data, let dict = try? JSONDecoder().decode([String: String].self, from: data),
                   let id = TeamIdentity(stored: dict) else { return .failed }
             return .found(id)
         case errSecItemNotFound: return .missing
@@ -253,6 +274,8 @@ final class TeamModule: ZModule {
     @ObservationIgnored private var pendingInvite: (hash: String, secret: String)?
     @ObservationIgnored private var uploadWaiters: [String: (UploadTicket) -> Void] = [:]
     @ObservationIgnored private var running = false
+    /// Đang đọc khoá trên luồng nền: những ai chờ kết quả. nil = không đọc.
+    @ObservationIgnored private var identityWaiters: [@MainActor (TeamIdentity?) -> Void]?
     #if DEBUG
     /// Chỉ `--team-selftest`: in sự kiện ra stdout.
     @ObservationIgnored var trace: ((String) -> Void)?
@@ -328,11 +351,34 @@ final class TeamModule: ZModule {
 
     // MARK: Khoá máy
 
-    /// Đọc khoá trong Keychain; chưa có thì tạo. Gọi khi cần (mở Cài đặt, nối), không lúc khởi động.
+    /// Đọc khoá trong Keychain; chưa có thì tạo. Chặn luồng chính: chỉ dùng ngay sau thao tác của người dùng
+    /// (tạo / vào team). Lúc mở app, nối lại, mở Cài đặt thì dùng `loadIdentityInBackground`.
     @discardableResult
     func loadIdentity() -> TeamIdentity? {
         if let identity { return identity }
-        switch TeamStore.readIdentity() {
+        return apply(TeamStore.readIdentity())
+    }
+
+    /// Đọc khoá trên luồng nền (macOS có thể đang hỏi quyền Keychain), xong gọi `done` trên main.
+    func loadIdentityInBackground(_ done: (@MainActor (TeamIdentity?) -> Void)? = nil) {
+        if let identity { done?(identity); return }
+        if identityWaiters != nil {
+            if let done { identityWaiters?.append(done) }
+            return
+        }
+        identityWaiters = done.map { [$0] } ?? []
+        TeamStore.readIdentity { [weak self] result in
+            guard let self else { return }
+            let id = self.apply(result)
+            let waiters = self.identityWaiters ?? []
+            self.identityWaiters = nil
+            for w in waiters { w(id) }
+        }
+    }
+
+    private func apply(_ result: TeamStore.IdentityResult) -> TeamIdentity? {
+        if let identity { return identity }
+        switch result {
         case .found(let id):
             identity = id
         case .missing:
@@ -420,7 +466,15 @@ final class TeamModule: ZModule {
             state = .stopped(L("Địa chỉ server không hợp lệ", "Invalid server address"))
             return
         }
-        guard let me = loadIdentity() else { state = .stopped(notice ?? "Keychain"); return }
+        guard let me = identity else {
+            // Chưa có khoá: đọc trên luồng nền rồi nối, app vẫn chạy trong lúc macOS hỏi quyền Keychain.
+            state = .connecting
+            loadIdentityInBackground { [weak self] id in
+                guard let self, self.running, self.socket == nil else { return }
+                if id == nil { self.state = .stopped(self.notice ?? "Keychain") } else { self.connect() }
+            }
+            return
+        }
         loadHistory(me)
         generation += 1
         let gen = generation

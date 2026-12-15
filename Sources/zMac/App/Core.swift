@@ -375,6 +375,12 @@ extension NSScreen {
     var displayID: CGDirectDisplayID {
         (deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? 0
     }
+
+    /// UUID của màn hình, giữ nguyên qua các lần rút / cắm lại (displayID thì có thể đổi), để nhớ màn người dùng chọn.
+    var uuidString: String? {
+        guard let u = CGDisplayCreateUUIDFromDisplayID(displayID)?.takeRetainedValue() else { return nil }
+        return CFUUIDCreateString(nil, u) as String?
+    }
 }
 
 // MARK: - Số liệu tiến trình (chứng minh "nhẹ")
