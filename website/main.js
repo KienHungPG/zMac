@@ -625,6 +625,210 @@
     },
   });
 
+  // ---------- Notch mở sẵn ở một tab: điều khiển nhanh, lịch, Pomodoro, hệ thống ----------
+  const notchTab = (cls, def = {}) => {
+    const d = makeDemo({
+      ...def,
+      on() {
+        notchEl.classList.add('open', cls);
+        screen.classList.add('notch-open');
+        if (def.on) def.on(d);
+      },
+      off() {
+        notchEl.classList.remove('open', cls);
+        screen.classList.remove('notch-open');
+        if (def.off) def.off(d);
+      },
+    });
+    return d;
+  };
+
+  D.controls = notchTab('m-ctl');
+  for (const b of $$('.nctl-g button')) {
+    b.setAttribute('aria-pressed', String(b.classList.contains('on')));
+    b.addEventListener('click', () => {
+      D.controls.touch();
+      b.setAttribute('aria-pressed', String(b.classList.toggle('on')));
+    });
+  }
+
+  // Lịch: lưới cả tháng (thứ Hai đầu tuần), bấm ngày để chọn; ô thêm nhanh tự gõ câu tự nhiên.
+  D.calendar = (() => {
+    const g = $('#ncal-g');
+    const qa = $('.ncal-l .qa b');
+    const qaS = $('.ncal-l .qa-s');
+    const qaVi = qa.textContent;
+    const now = new Date();
+    const evDays = new Set([3, 9, 12, 18, 22, 27, now.getDate()]);
+    let sel = now.getDate();
+    let typed = 0;
+    function render() {
+      const en = lang === 'en';
+      const y = now.getFullYear();
+      const m = now.getMonth();
+      const lead = (new Date(y, m, 1).getDay() + 6) % 7;
+      const days = new Date(y, m + 1, 0).getDate();
+      const prev = new Date(y, m, 0).getDate();
+      const heads = en ? ['M', 'T', 'W', 'T', 'F', 'S', 'S'] : ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+      const cells = heads.map((h) => { const e = document.createElement('em'); e.textContent = h; return e; });
+      for (let i = 0; i < Math.ceil((lead + days) / 7) * 7; i++) {
+        const n = i - lead + 1;
+        const c = document.createElement('span');
+        if (n < 1 || n > days) {
+          c.className = 'out';
+          c.textContent = n < 1 ? prev + n : n - days;
+        } else {
+          c.textContent = n;
+          c.dataset.d = n;
+          c.classList.toggle('today', n === now.getDate());
+          c.classList.toggle('sel', n === sel);
+          c.classList.toggle('ev', evDays.has(n));
+        }
+        cells.push(c);
+      }
+      g.replaceChildren(...cells);
+      $('#ncal-month').textContent = en ? now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : `Tháng ${m + 1}, ${y}`;
+      const day = new Date(y, m, sel);
+      const label = en ? day.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+        : `${['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][day.getDay()]} ${pad(sel)}/${pad(m + 1)}`;
+      $('#ncal-day').textContent = sel === now.getDate() ? `${en ? 'Today' : 'Hôm nay'}, ${label}` : label;
+      type();
+    }
+    function type() {
+      const full = lang === 'en' ? qa.dataset.en : qaVi;
+      qa.textContent = full.slice(0, typed) || (lang === 'en' ? 'Add event or reminder…' : 'Thêm sự kiện hoặc lời nhắc…');
+      qa.style.opacity = typed ? 1 : .45;
+      qaS.style.visibility = typed >= full.length ? 'visible' : 'hidden';
+    }
+    g.addEventListener('click', (e) => {
+      const c = e.target.closest('span[data-d]');
+      if (!c) return;
+      d.touch();
+      sel = Number(c.dataset.d);
+      render();
+    });
+    for (const r of $$('.ncal-l .rm')) r.addEventListener('click', () => { d.touch(); r.classList.toggle('done'); });
+    const d = notchTab('m-cal', {
+      render,
+      on(dd) {
+        typed = reduced ? 99 : 0;
+        render();
+        if (reduced) return;
+        dd.every(90, () => {
+          const len = (lang === 'en' ? qa.dataset.en : qaVi).length;
+          typed = typed > len + 30 ? 0 : typed + 1;
+          type();
+        });
+      },
+    });
+    return d;
+  })();
+
+  // Pomodoro: 25 phút tập trung, 5 phút nghỉ, 4 phiên; vòng đếm ngược thật theo giây.
+  D.timer = (() => {
+    const box = $('.ntim');
+    const ring = $('#ntim-ring');
+    const FOCUS = 25 * 60;
+    const BREAK = 5 * 60;
+    let left = 24 * 60 + 42;
+    let brk = false;
+    let run = true;
+    let session = 2;
+    function render() {
+      const en = lang === 'en';
+      $('#ntim-t').textContent = `${Math.floor(left / 60)}:${pad(left % 60)}`;
+      ring.style.setProperty('--p', String(left / (brk ? BREAK : FOCUS)));
+      box.classList.toggle('brk', brk);
+      $('#ntim-title').textContent = brk ? (en ? 'Short break' : 'Nghỉ ngắn') : (en ? `Focus · session ${session}/4` : `Tập trung · phiên ${session}/4`);
+      const end = new Date(Date.now() + left * 1000);
+      const hm = `${pad(end.getHours())}:${pad(end.getMinutes())}`;
+      $('#ntim-sub').textContent = run ? (en ? `Done at ${hm}` : `Xong lúc ${hm}`) : (en ? 'Paused' : 'Đang tạm dừng');
+      $('#ntim-pp').textContent = run ? (en ? 'Pause' : 'Tạm dừng') : (en ? 'Resume' : 'Tiếp tục');
+      $$('#ntim-dots i').forEach((dot, i) => dot.classList.toggle('on', i < session - 1 || (brk && i === session - 1)));
+    }
+    function skip() {
+      if (brk) { session = session % 4 + 1; left = FOCUS; } else left = BREAK;
+      brk = !brk;
+    }
+    $('#ntim-pp').addEventListener('click', () => { d.touch(); run = !run; render(); });
+    $('#ntim-skip').addEventListener('click', () => { d.touch(); skip(); render(); });
+    const d = notchTab('m-tim', {
+      render,
+      on(dd) {
+        render();
+        dd.every(1000, () => {
+          if (!run) return;
+          left -= 1;
+          if (left <= 0) skip();
+          render();
+        });
+      },
+    });
+    return d;
+  })();
+
+  // Hệ thống: 5 đồ thị nhỏ đi theo giây, danh sách app sắp theo CPU / bộ nhớ, bấm × để thoát app.
+  D.activity = (() => {
+    const N = 60;
+    const base = [14, 52, 8, 2.5, 0.8];
+    const cap = [100, 100, 100, 40, 12];
+    const series = base.map((b) => Array.from({ length: N }, () => b));
+    const list = $('#nact-a');
+    const rows = $$('p', list);
+    const cpuBase = new Map(rows.map((r) => [r, Number(r.dataset.cpu)]));
+    const memMB = (r) => parseFloat(r.dataset.mem) * (r.dataset.mem.endsWith('GB') ? 1024 : 1);
+    let sort = 'cpu';
+    function push(i) {
+      const s = series[i];
+      const last = s[N - 1];
+      let v = last + (Math.random() - .5) * cap[i] * .07 + (base[i] - last) * .2;
+      if (i >= 3 && Math.random() < .1) v = base[i] * (2 + Math.random() * 5);
+      s.push(Math.max(0, Math.min(cap[i], v)));
+      s.shift();
+    }
+    function draw() {
+      series.forEach((s, i) => {
+        const max = i < 3 ? 100 : Math.max(...s, cap[i] * .3);
+        $(`#na-l${i}`).setAttribute('points', s.map((v, x) => `${x},${(19.5 - (v / max) * 19).toFixed(1)}`).join(' '));
+        const v = s[N - 1];
+        $(`#na-v${i}`).textContent = i < 3 ? `${Math.round(v)}%` : `${v.toFixed(1)} MB/s`;
+      });
+    }
+    function order() {
+      const by = sort === 'cpu' ? (r) => Number(r.dataset.cpu) : memMB;
+      list.append(...rows.slice().sort((a, b) => by(b) - by(a)));
+    }
+    function tick() {
+      for (let i = 0; i < 5; i++) push(i);
+      for (const r of rows) {
+        const c = cpuBase.get(r) * (.7 + Math.random() * .6);
+        r.dataset.cpu = c.toFixed(1);
+        r.children[1].textContent = `${c.toFixed(1)}%`;
+      }
+      if (sort === 'cpu') order();
+      draw();
+    }
+    for (const b of $$('.nact-h button')) {
+      b.addEventListener('click', () => {
+        d.touch();
+        sort = b.dataset.sort;
+        for (const o of $$('.nact-h button')) o.classList.toggle('on', o === b);
+        order();
+      });
+    }
+    for (const r of rows) $('i', r).addEventListener('click', () => { d.touch(); r.hidden = true; });
+    for (let k = 0; k < N; k++) for (let i = 0; i < 5; i++) push(i);
+    draw();
+    const d = notchTab('m-act', {
+      on(dd) {
+        for (const r of rows) r.hidden = false;
+        draw();
+        dd.every(1000, tick);
+      },
+    });
+    return d;
+  })();
+
   // ---------- Claude Code: thẻ duyệt thả xuống, terminal chạy tiếp theo lựa chọn ----------
   D.claude = (() => {
     const term = $('#cl-term');

@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'none'">
 <title data-en="zMac: one light menu bar app for your Mac">zMac: một app menu bar nhẹ cho Mac</title>
-<meta name="description" content="zMac gộp chuyển cửa sổ, chia cửa sổ, lịch sử clipboard, độ sáng màn hình, giới hạn sạc, âm lượng từng app và notch vào một app menu bar khoảng 25 MB RAM. Miễn phí, mã nguồn mở." data-en-content="zMac puts window switching, window snapping, clipboard history, display brightness, charge limiting, per-app volume and the notch into one menu bar app that uses about 25 MB of memory. Free and open source.">
+<meta name="description" content="zMac gộp chuyển cửa sổ, chia cửa sổ, lịch sử clipboard, độ sáng màn hình, giới hạn sạc, âm lượng từng app và notch vào một app menu bar khoảng 20 MB RAM. Miễn phí, mã nguồn mở." data-en-content="zMac puts window switching, window snapping, clipboard history, display brightness, charge limiting, per-app volume and the notch into one menu bar app that uses about 20 MB of memory. Free and open source.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#14162e">
 <meta property="og:type" content="website">
 <meta property="og:title" content="zMac">
-<meta property="og:description" content="Cả dãy app menu bar, gộp vào một. Khoảng 25 MB RAM. Miễn phí, mã nguồn mở." data-en-content="A whole row of menu bar apps, folded into one. About 25 MB of memory. Free and open source.">
+<meta property="og:description" content="Cả dãy app menu bar, gộp vào một. Khoảng 20 MB RAM. Miễn phí, mã nguồn mở." data-en-content="A whole row of menu bar apps, folded into one. About 20 MB of memory. Free and open source.">
 <link rel="icon" href="assets/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <script src="theme.js"></script>
@@ -67,6 +67,7 @@
   <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3c.6 4.6 2.9 7 7.5 7.6-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5C9.1 10 11.4 7.6 12 3z"/></symbol>
   <symbol id="i-quote" viewBox="0 0 24 24"><path d="M4 4.5h16a.5.5 0 0 1 .5.5v10.5a.5.5 0 0 1-.5.5H10l-5 4v-4H4a.5.5 0 0 1-.5-.5V5a.5.5 0 0 1 .5-.5z"/><path d="M9.5 8.5v3M14.5 8.5v3"/></symbol>
   <symbol id="i-paw" viewBox="0 0 24 24"><circle cx="6.2" cy="10" r="1.9"/><circle cx="10" cy="5.8" r="1.9"/><circle cx="15" cy="6.2" r="1.9"/><circle cx="18.4" cy="10.6" r="1.9"/><path d="M12.3 11.6c-3.2 0-6.3 4.1-6.3 6.5 0 1.8 1.7 2.4 3.2 2 1.3-.4 2.1-.8 3.1-.8s1.8.4 3.1.8c1.5.4 3.2-.2 3.2-2 0-2.4-3.1-6.5-6.3-6.5z"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 3h5"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
   <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 12V6a1.5 1.5 0 0 1 3 0v5M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V6a1.5 1.5 0 0 1 3 0v6.5c0 4.4-2.6 8-6.5 8-2.6 0-4.1-1.3-5.5-3.6L3.4 14a1.5 1.5 0 0 1 2.5-1.6L8 15"/></symbol>
   <symbol id="i-fork" viewBox="0 0 24 24"><path d="M7 3v7a2.5 2.5 0 0 0 5 0V3M9.5 3v18M17 21V3c-2.2 1.4-3 4-3 7.5 0 2 1.2 3 3 3"/></symbol>
@@ -99,7 +100,7 @@
   <div class="wrap hero-copy">
     <img class="hero-icon" src="assets/icon.png" alt="" width="104" height="104">
     <h1 data-en="A whole row of menu bar apps,<br>folded into one.">Cả dãy app menu bar,<br>gộp vào một.</h1>
-    <p class="lede" data-en="zMac does the jobs of AltTab, Rectangle, Maccy, BetterDisplay, AlDente, FineTune, NotchNook and Amphetamine in a single process, in about 25 MB of memory. Free and open source.">zMac làm việc của AltTab, Rectangle, Maccy, BetterDisplay, AlDente, FineTune, NotchNook và Amphetamine trong một tiến trình, chỉ khoảng 25 MB RAM. Miễn phí, mã nguồn mở.</p>
+    <p class="lede" data-en="zMac does the jobs of AltTab, Rectangle, Maccy, BetterDisplay, AlDente, FineTune, NotchNook and Amphetamine in a single process, in about 20 MB of memory. Free and open source.">zMac làm việc của AltTab, Rectangle, Maccy, BetterDisplay, AlDente, FineTune, NotchNook và Amphetamine trong một tiến trình, chỉ khoảng 20 MB RAM. Miễn phí, mã nguồn mở.</p>
     <div class="cta-row">
       <a class="btn btn-lg btn-light" href="download/zMac.dmg" download><svg class="i"><use href="#i-download"/></svg><span data-en="Download zMac">Tải zMac</span></a>
       <a class="ghost ghost-i" href="https://github.com/KienHungPG/zMac" target="_blank" rel="noopener"><svg class="i"><use href="#i-code"/></svg><span data-en="Source code">Mã nguồn</span></a>
@@ -132,7 +133,7 @@
               <div class="n-alert" aria-hidden="true"><span class="na-ic"><svg class="i"><use href="#i-battery"/></svg></span><span class="na-t"><b><span data-en="Low battery">Pin yếu</span> <em>10%</em></b><small data-en="Turn on Low Power Mode or plug in.">Bật Chế độ nguồn điện thấp hoặc cắm sạc.</small></span></div>
               <div class="n-wing" aria-hidden="true"><span class="nw-l"><span class="nw-art"></span><span class="nw-bars"><i></i><i></i><i></i><i></i></span></span><canvas class="nw-pet" id="pet-wing" width="56" height="60"></canvas></div>
               <div class="n-top" aria-hidden="true">
-                <span class="nt-tabs"><span class="nt-tab nt-music"><svg class="i"><use href="#i-music"/></svg><span data-en="Music">Nhạc</span></span><span class="nt-tab"><svg class="i"><use href="#i-folder"/></svg></span><span class="nt-tab nt-paw"><svg class="i"><use href="#i-paw"/></svg><span data-en="Cat">Mèo</span></span></span>
+                <span class="nt-tabs"><span class="nt-tab nt-music"><svg class="i"><use href="#i-music"/></svg><span data-en="Music">Nhạc</span></span><span class="nt-tab nt-ctl"><svg class="i"><use href="#i-wifi"/></svg></span><span class="nt-tab nt-cal"><svg class="i"><use href="#i-cal"/></svg></span><span class="nt-tab"><svg class="i"><use href="#i-folder"/></svg></span><span class="nt-tab nt-tim"><svg class="i"><use href="#i-timer"/></svg></span><span class="nt-tab nt-act"><svg class="i"><use href="#i-gauge"/></svg></span><span class="nt-tab nt-paw"><svg class="i"><use href="#i-paw"/></svg><span data-en="Cat">Mèo</span></span></span>
                 <span class="nt-claude"><svg class="i f"><use href="#i-sparkle"/></svg>Claude Code</span>
                 <span class="nt-use"><svg class="i f"><use href="#i-sparkle"/></svg>5h <b class="u-mid">42%</b><i></i>7d <b>18%</b></span>
               </div>
@@ -154,6 +155,46 @@
                   </div>
                   <!-- Lời bài hát: tự hiện dưới trình phát khi bật (demo Lời bài hát) -->
                   <div class="np-ly" id="np-ly"><b id="ly-cur"></b><span id="ly-next"></span></div>
+                </div>
+                <div class="nctl">
+                  <div class="nctl-l">
+                    <div class="nctl-card"><svg class="i"><use href="#i-sound"/></svg><i><b class="w62"></b></i><em>62%</em></div>
+                    <div class="nctl-card"><svg class="i"><use href="#i-sun"/></svg><i><b class="w80"></b></i><em>80%</em></div>
+                    <p class="nctl-bat"><svg class="i"><use href="#i-battery"/></svg><b>84%</b><span data-en="5h 12m left">Còn 5 giờ 12 phút</span></p>
+                  </div>
+                  <div class="nctl-g">
+                    <button type="button" class="on"><svg class="i"><use href="#i-wifi"/></svg><span>Wi-Fi</span></button>
+                    <button type="button" class="on"><svg class="i"><use href="#i-link"/></svg><span>Bluetooth</span></button>
+                    <button type="button" class="on"><svg class="i"><use href="#i-sound"/></svg><span data-en="Mic">Micro</span></button>
+                    <button type="button"><svg class="i"><use href="#i-moon"/></svg><span>Night Shift</span></button>
+                    <button type="button" class="on"><svg class="i"><use href="#i-sun"/></svg><span data-en="Dark Mode">Chế độ tối</span></button>
+                    <button type="button"><svg class="i"><use href="#i-cup"/></svg><span data-en="Keep Awake">Giữ máy thức</span></button>
+                  </div>
+                </div>
+                <div class="ncal">
+                  <div class="ncal-l">
+                    <b class="ncal-d" id="ncal-day"></b>
+                    <p class="ev g"><i></i><span>17:00</span><b>Demo sprint</b><em>Meet</em></p>
+                    <p class="rm"><i></i><span>20:00</span><b data-en="Call mum">Gọi mẹ</b></p>
+                    <p class="rm p"><i></i><span>21:00</span><b data-en="Take medicine">Uống thuốc</b></p>
+                    <p class="qa"><svg class="i"><use href="#i-pin"/></svg><b data-en="call mum 6pm tomorrow">gọi mẹ 6h chiều mai</b></p>
+                    <small class="qa-s" data-en="Reminder · 18:00 tomorrow">Lời nhắc · 18:00 mai</small>
+                  </div>
+                  <div class="ncal-r"><b id="ncal-month"></b><div class="ncal-g" id="ncal-g"></div></div>
+                </div>
+                <div class="ntim">
+                  <div class="ntim-ring" id="ntim-ring"><b id="ntim-t">24:42</b></div>
+                  <div class="ntim-r">
+                    <b id="ntim-title"></b>
+                    <small id="ntim-sub"></small>
+                    <div class="ntim-b"><button type="button" id="ntim-pp"></button><button type="button" id="ntim-skip" data-en="Skip">Bỏ qua</button></div>
+                    <span class="ntim-dots" id="ntim-dots"><i></i><i></i><i></i><i></i></span>
+                  </div>
+                </div>
+                <div class="nact">
+                  <div class="nact-c"><div class="na"><p><span>CPU</span><b id="na-v0">–</b></p><svg viewBox="0 0 59 20" preserveAspectRatio="none"><polyline id="na-l0"/></svg></div><div class="na"><p><span>RAM</span><b id="na-v1">–</b></p><svg viewBox="0 0 59 20" preserveAspectRatio="none"><polyline id="na-l1"/></svg></div><div class="na"><p><span>GPU</span><b id="na-v2">–</b></p><svg viewBox="0 0 59 20" preserveAspectRatio="none"><polyline id="na-l2"/></svg></div><div class="na"><p><span>DISK</span><b id="na-v3">–</b></p><svg viewBox="0 0 59 20" preserveAspectRatio="none"><polyline id="na-l3"/></svg></div><div class="na"><p><span>NET</span><b id="na-v4">–</b></p><svg viewBox="0 0 59 20" preserveAspectRatio="none"><polyline id="na-l4"/></svg></div></div>
+                  <div class="nact-h"><span data-en="Apps">Ứng dụng</span><button type="button" class="on" data-sort="cpu">CPU</button><button type="button" data-sort="mem" data-en="Memory">Bộ nhớ</button></div>
+                  <div class="nact-a" id="nact-a"><p data-cpu="6.2" data-mem="1.2 GB"><b>Brave Browser</b><span>6.2%</span><span>1.2 GB</span><i>×</i></p><p data-cpu="3.8" data-mem="910 MB"><b>Visual Studio Code</b><span>3.8%</span><span>910 MB</span><i>×</i></p><p data-cpu="0.9" data-mem="310 MB"><b>Spotify</b><span>0.9%</span><span>310 MB</span><i>×</i></p><p data-cpu="0.4" data-mem="220 MB"><b>Mail</b><span>0.4%</span><span>220 MB</span><i>×</i></p></div>
                 </div>
                 <div class="npet">
                   <div class="pet-stage"><canvas class="pet-cat" id="pet-cat" width="56" height="60"></canvas><span class="hearts" id="pet-hearts">♥ ♥</span></div>
@@ -180,7 +221,7 @@
             <div class="demo on" id="demo-overview" data-demo="overview">
               <div class="widget glass" aria-hidden="true">
                 <span class="w-h"><span class="ztiles"><i></i><i></i><i></i><i></i></span>zMac</span>
-                <div class="w-row"><span data-en="Memory">Bộ nhớ</span><b>24 MB</b></div>
+                <div class="w-row"><span data-en="Memory">Bộ nhớ</span><b>20 MB</b></div>
                 <div class="w-row"><span>CPU</span><b data-en="0.0%">0,0%</b></div>
                 <div class="w-row"><span data-en="Modules">Module</span><b>11 / 11</b></div>
               </div>
@@ -251,6 +292,11 @@
 
             <!-- Lời bài hát -->
             <div class="demo" id="demo-lyrics" data-demo="lyrics"></div>
+            <div class="demo" id="demo-controls" data-demo="controls"></div>
+            <div class="demo" id="demo-calendar" data-demo="calendar"></div>
+            <div class="demo" id="demo-timer" data-demo="timer"></div>
+            <div class="demo" id="demo-activity" data-demo="activity"></div>
+
 
             <!-- Thú cưng -->
             <div class="demo" id="demo-pet" data-demo="pet">
@@ -333,6 +379,10 @@
         <button type="button" role="tab" id="tab-notch" data-demo="notch" aria-selected="false" aria-controls="screen" tabindex="-1"><span class="tile c-g"><svg class="i"><use href="#i-notch"/></svg></span><span>Notch</span></button>
         <button type="button" role="tab" id="tab-claude" data-demo="claude" aria-selected="false" aria-controls="screen" tabindex="-1"><span class="tile c-o"><svg class="i f"><use href="#i-sparkle"/></svg></span><span>Claude Code</span></button>
         <button type="button" role="tab" id="tab-lyrics" data-demo="lyrics" aria-selected="false" aria-controls="screen" tabindex="-1"><span class="tile c-b"><svg class="i"><use href="#i-quote"/></svg></span><span data-en="Lyrics">Lời bài hát</span></button>
+        <button type="button" role="tab" id="tab-controls" data-demo="controls" aria-selected="false" aria-controls="screen" tabindex="-1"><span class="tile c-b"><svg class="i"><use href="#i-wifi"/></svg></span><span data-en="Controls">Điều khiển</span></button>
+        <button type="button" role="tab" id="tab-calendar" data-demo="calendar" aria-selected="false" aria-controls="screen" tabindex="-1"><span class="tile c-o"><svg class="i"><use href="#i-cal"/></svg></span><span data-en="Calendar">Lịch</span></button>
+        <button type="button" role="tab" id="tab-timer" data-demo="timer" aria-selected="false" aria-controls="screen" tabindex="-1"><span class="tile c-o"><svg class="i"><use href="#i-timer"/></svg></span><span data-en="Pomodoro">Pomodoro</span></button>
+        <button type="button" role="tab" id="tab-activity" data-demo="activity" aria-selected="false" aria-controls="screen" tabindex="-1"><span class="tile c-g"><svg class="i"><use href="#i-gauge"/></svg></span><span data-en="Activity">Hệ thống</span></button>
         <button type="button" role="tab" id="tab-pet" data-demo="pet" aria-selected="false" aria-controls="screen" tabindex="-1"><span class="tile c-p"><svg class="i"><use href="#i-paw"/></svg></span><span data-en="Pet">Thú cưng</span></button>
         <button type="button" role="tab" id="tab-display" data-demo="display" aria-selected="false" aria-controls="screen" tabindex="-1"><span class="tile c-o"><svg class="i"><use href="#i-display"/></svg></span><span data-en="Displays">Màn hình</span></button>
         <button type="button" role="tab" id="tab-battery" data-demo="battery" aria-selected="false" aria-controls="screen" tabindex="-1"><span class="tile c-g"><svg class="i"><use href="#i-battery"/></svg></span><span data-en="Battery">Pin</span></button>
@@ -344,7 +394,7 @@
     <div class="caps">
       <div class="cap" data-for="overview">
         <h2 data-en="Everything behind one icon">Tất cả sau một icon</h2>
-        <p class="rep" data-en="11 modules · 1 process · about 25 MB">11 module · 1 tiến trình · khoảng 25 MB</p>
+        <p class="rep" data-en="13 modules · 1 process · about 20 MB">13 module · 1 tiến trình · khoảng 20 MB</p>
         <p data-en="Click the zMac icon in the menu bar to adjust brightness, battery, volume and keep awake. Turn off any module you don't need: it isn't even created.">Bấm icon zMac trên menu bar để chỉnh nhanh độ sáng, pin, âm lượng, giữ máy thức. Module nào không cần thì tắt, nó sẽ không được tạo ra.</p>
         <p class="try" data-en="Try it: click a row in the popover, or pick a module below the screen.">Thử: bấm một dòng trong popover, hoặc chọn module dưới màn hình.</p>
       </div>
@@ -415,6 +465,30 @@
         <p data-en="Turn lyrics on once and every song that has them shows the current line right under the player, lit up as it's sung; songs without lyrics say so. Lyrics come from lrclib.net. Only the title, artist, album and length are sent, and it stays off until you turn it on.">Bật lời một lần: bài nào có lời thì dòng đang hát hiện ngay dưới trình phát, sáng lên đúng lúc; bài không có lời thì báo không tìm thấy. Lời lấy từ lrclib.net, chỉ gửi tên bài, ca sĩ, album và độ dài, và tắt sẵn cho tới khi bạn bật.</p>
         <p class="try" data-en="Watch it: the current line lights up under the player as the song plays.">Xem: dòng đang hát sáng lên ngay dưới trình phát khi bài chạy.</p>
       </div>
+      <div class="cap" data-for="controls" hidden>
+        <h2 data-en="Quick controls">Điều khiển nhanh</h2>
+        <p class="rep" data-en="Like Control Center, in the notch">Như Trung tâm điều khiển, ngay trên notch</p>
+        <p data-en="Volume and output, brightness of the screen you're looking at, battery, plus Wi-Fi, Bluetooth, mic, Night Shift, dark mode and keep awake. The › opens your Wi-Fi networks (type the password right in the notch) and paired Bluetooth devices.">Âm lượng và chọn loa, độ sáng màn đang xem, pin, cùng Wi-Fi, Bluetooth, micro, Night Shift, chế độ tối, giữ máy thức. Dấu › mở danh sách mạng Wi-Fi (gõ mật khẩu ngay trong notch) và thiết bị Bluetooth đã ghép đôi.</p>
+        <p class="try" data-en="Try it: click the tiles to turn them on and off.">Thử: bấm các ô để bật, tắt.</p>
+      </div>
+      <div class="cap" data-for="calendar" hidden>
+        <h2 data-en="Calendar and quick add">Lịch và thêm nhanh</h2>
+        <p class="rep" data-en="Type it the way you'd say it">Gõ như nói</p>
+        <p data-en="The whole month, today's events and reminders (click the circle to finish one). Type “call mum 6pm” or “meeting Thursday next week” and it lands in Calendar or Reminders, with an alert at the time. Vietnamese works with or without accents.">Cả tháng, sự kiện và lời nhắc trong ngày (bấm vòng tròn là xong). Gõ “gọi mẹ 6h chiều” hay “họp thứ 5 tuần sau”, có dấu hay không dấu, là vào Lịch hoặc Lời nhắc, có giờ thì báo đúng giờ.</p>
+        <p class="try" data-en="Try it: click a day in the month.">Thử: bấm một ngày trong tháng.</p>
+      </div>
+      <div class="cap" data-for="timer" hidden>
+        <h2 data-en="Timer and Pomodoro">Hẹn giờ và Pomodoro</h2>
+        <p class="rep" data-en="Focus, break, repeat">Tập trung, nghỉ, lặp lại</p>
+        <p data-en="Pick the minutes on the dial or a preset. Pomodoro runs four focus sessions with short breaks, then a long one; the notch alerts and chimes at every switch and counts your sessions today. The countdown ring runs on Core Animation.">Chọn số phút trên vòng hoặc bấm mốc có sẵn. Pomodoro chạy 4 phiên tập trung xen nghỉ ngắn, rồi nghỉ dài; mỗi lần đổi pha notch báo và phát chuông, đếm số phiên trong ngày. Vòng đếm ngược chạy bằng Core Animation.</p>
+        <p class="try" data-en="Try it: pause, or skip to the break.">Thử: tạm dừng, hoặc bỏ qua sang giờ nghỉ.</p>
+      </div>
+      <div class="cap" data-for="activity" hidden>
+        <h2 data-en="Activity">Hệ thống</h2>
+        <p class="rep" data-en="A task manager in the notch">Trình quản lý tác vụ trên notch</p>
+        <p data-en="CPU with chip temperature, RAM, GPU, disk and network, each with a 60-second graph, and the apps using the most, helpers included. The × quits an app like ⌘Q. It only samples while the tab is open.">CPU kèm nhiệt độ chip, RAM, GPU, đĩa, mạng, mỗi thứ một đồ thị 60 giây, và các app tốn nhất (gộp cả tiến trình phụ). Nút × thoát app như ⌘Q. Chỉ lấy số khi tab đang mở.</p>
+        <p class="try" data-en="Try it: watch the graphs, or sort by memory.">Thử: xem đồ thị chạy, hoặc sắp theo bộ nhớ.</p>
+      </div>
       <div class="cap" data-for="pet" hidden>
         <h2 data-en="A pet on your notch">Thú cưng trên notch</h2>
         <p class="rep" data-en="Cat, pup, slime or chick">Mèo, cún, slime hay gà con</p>
@@ -453,13 +527,13 @@
   <div class="wrap">
     <div class="sec-head">
       <p class="eyebrow" data-en="How light">Nhẹ đến đâu</p>
-      <h2 data-en="All 11 modules on.<br>Still about 25 MB.">Bật đủ 11 module.<br>Vẫn khoảng 25 MB.</h2>
+      <h2 data-en="All 13 modules on.<br>Still about 20 MB.">Bật đủ 13 module.<br>Vẫn khoảng 20 MB.</h2>
       <p class="sub" data-en="Measured on a MacBook Air M4 running macOS 26.5, while idle.">Đo trên MacBook Air M4, macOS 26.5, lúc máy đang rảnh.</p>
     </div>
     <div class="stats">
-      <div class="stat"><b data-en="24 MB">24 MB</b><span data-en="memory with all 11 modules on">bộ nhớ khi bật cả 11 module</span></div>
+      <div class="stat"><b data-en="20 MB">20 MB</b><span data-en="memory with all 13 modules on, right after launch">bộ nhớ khi bật cả 13 module, lúc vừa mở</span></div>
       <div class="stat"><b data-en="0.0%">0,0%</b><span data-en="CPU when idle, with the odd 1–2% sample">CPU khi rảnh, thỉnh thoảng nhích 1–2%</span></div>
-      <div class="stat"><b data-en="3.1 MB">3,1 MB</b><span data-en="app size, battery daemon and Claude hook included">kích thước app, gồm cả daemon pin và hook Claude</span></div>
+      <div class="stat"><b data-en="5 MB">5 MB</b><span data-en="app size, battery daemon, Claude hook and now playing adapter included">kích thước app, gồm cả daemon pin, hook Claude và adapter đọc nhạc</span></div>
       <div class="stat"><b data-en="4.4 ms">4,4 ms</b><span data-en="to list 11 windows from 9 apps for ⌥⇥">để liệt kê 11 cửa sổ từ 9 app cho ⌥⇥</span></div>
     </div>
 
@@ -473,10 +547,11 @@
           <tr><th scope="row">AltTab</th><td><div class="track"><span class="bar v-alttab"></span><span class="val">307 MB</span></div></td></tr>
           <tr><th scope="row">Maccy</th><td><div class="track"><span class="bar v-maccy"></span><span class="val">295 MB</span></div></td></tr>
           <tr><th scope="row">NotchNook</th><td><div class="track"><span class="bar v-notchnook"></span><span class="val">50 MB</span></div></td></tr>
-          <tr class="me"><th scope="row">zMac <small data-en="all 11 modules">cả 11 module</small></th><td><div class="track"><span class="bar v-zmac"></span><span class="val" data-en="about 25 MB">khoảng 25 MB</span></div></td></tr>
+          <tr class="me"><th scope="row">zMac <small data-en="all 13 modules">cả 13 module</small></th><td><div class="track"><span class="bar v-zmac"></span><span class="val" data-en="about 20 MB">khoảng 20 MB</span></div></td></tr>
         </tbody>
       </table>
       <p class="note" data-en="Not a perfectly even match: AltTab keeps window snapshots, Maccy holds your clipboard history, and zMac's history was empty during the measurement.">Chưa hẳn ngang nhau: AltTab giữ ảnh chụp cửa sổ, Maccy giữ lịch sử clipboard của bạn, còn lịch sử của zMac lúc đo đang trống.</p>
+      <p class="note" data-en="Measured right after launch on a MacBook Air M4, macOS 26.7. After a few idle minutes it settles around 37 MB, mostly macOS drawing caches.">Đo ngay sau khi mở trên MacBook Air M4, macOS 26.7. Sau vài phút rảnh khoảng 37 MB, phần tăng chủ yếu là bộ đệm vẽ của macOS.</p>
       <p class="note" data-en="With the Notch module on, zMac also runs a small process of about 6 MB that reads now playing from any player.">Bật module Notch thì zMac chạy thêm một tiến trình nhỏ khoảng 6 MB để đọc bài đang phát từ mọi trình phát.</p>
     </figure>
 
